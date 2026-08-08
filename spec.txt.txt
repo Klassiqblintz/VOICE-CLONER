@@ -1,0 +1,38 @@
+Part 2
+
+Route 2: /api/tts/generate (POST)
+•	Accepts JSON payload from frontend:
+{
+  "text": "Hello world [excited] welcome to Klassiq-Klones!",
+  "reference_id": "<USER_CLONED_VOICE_ID>",
+  "speed": 1.0,
+  "volume": 0,
+  "normalize_loudness": true,
+  "normalize": true
+}
+
+Executes server-side fetch to Fish Audio TTS Endpoint:
+POST [https://api.fish.audio/v1/tts](https://api.fish.audio/v1/tts)
+Authorization: Bearer <FISH_API_KEY>
+Content-Type: application/json
+model: s2.1-pro
+
+Payload structure:
+{
+  "text": "<text>",
+  "reference_id": "<reference_id>",
+  "prosody": {
+    "speed": <speed>,
+    "volume": <volume>,
+    "normalize_loudness": <normalize_loudness>
+  },
+  "normalize": <normalize>,
+  "format": "mp3",
+  "latency": "normal"
+}
+Streams back or returns the generated binary audio (audio/mpeg).
+
+4. UI Design Guidelines
+•	Theme: Modern dark mode UI (slate/zinc dark backgrounds with vibrant purple or emerald accents).
+•	Components: Use Tailwind UI or Shadcn/ui conventions for clean toggles, sliders, dialogs, and navigation headers.
+•	State Management: Use React Query (TanStack Query) or Zustand for audio generation state, audio loading spinners, and cached voice lists.

@@ -1,0 +1,168 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { AudioRecorder } from "@/components/audio-recorder";
+import { UploadZone } from "@/components/upload-zone";
+import { VoiceCard } from "@/components/voice-card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "@/store/toast";
+import { useVoices } from "@/hooks/use-voices";
+import { Loader2, Plus, Sparkles, MicOff } from "lucide-react";
+
+export function CloneClient() {
+  const { data: voices, isLoading, isError, deleteVoice, invalidate } = useVoices();
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [cloning, setCloning] = useState(false);
+
+  const handleAudioReady = useCallback((file: File | null) => {
+    setAudioFile(file);
+  }, []);
+
+  async function createClone() {
+    if (!audioFile) {
+      toast("Add an audio sample first — record or upload one", "error");
+      return;
+    }
+    if (!title.trim()) {
+      toast("Give your voice a title", "error");
+      return;
+    }
+
+    setCloning(true);
+    try {
+      const form = new FormData();
+      form.append("title", title.trim());
+      form.append("description", description.trim());
+      form.append("audio", audioFile);
+
+      const res = await fetch("/api/voices/clone", {
+        method: "POST",
+        body: form,
+      });
+      const json = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        toast(json.error ?? "Voice cloning failed", "error");
+        return;
+      }
+
+      toast(`Voice "${json.title}" created — starting training`, "success");
+      setAudioFile(null);
+      setTitle("");
+      setDescription("");
+      invalidate();
+    } catch {
+      toast("Network error while cloning", "error");
+    } finally {
+      setCloning(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+      <div className="mb-8">
+        <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
+          <Sparkles className="h-7 w-7 text-purple-400" /> Instant Voice Cloning
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          Record or upload a clean 10–60 second sample of your voice. Fast-mode training makes the
+          clone usable almost immediately.
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-5">
+          <AudioRecorder onAudioReady={handleAudioReady} />
+          <UploadZone onAudioReady={handleAudioReady} />
+
+          <div className="rounded-2xl border border-border bg-card p-5">
+            <h3 className="mb-4 flex items-center gap-2 font-medium">
+              <Plus className="h-4 w-4 text-emerald-400" /> Clone Details
+            </h3>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="voice-title">Voice title</Label>
+                <Input
+                  id="voice-title"
+                  placeholder="e.g. My Narration Voice"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  maxLength={80}
+                  disabled={cloning}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="voice-desc">Description (optional)</Label>
+                <Input
+                  id="voice-desc"
+                  placeholder="What do you plan to use this voice for?"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  maxLength={200}
+                  disabled={cloning}
+                />
+              </div>
+              <Button
+                className="w-full"
+                size="lg"
+                onClick={createClone}
+                loading={cloning}
+                disabled={!audioFile || !title.trim()}
+              >
+                {!audioFile ? (
+                  <>
+                    <MicOff className="h-4 w-4" /> Add a sample to clone
+                  </>
+                ) : cloning ? (
+                  "Cloning your voice…"
+                ) : (
+                  "Create Voice Clone"
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <div className="min-h-[400px] rounded-2xl border border-border bg-card p-5">
+          <h3 className="mb-4 flex items-center gap-2 font-medium">
+            <Sparkles className="h-4 w-4 text-purple-400" /> Your Voices
+            {voices && <span className="text-xs text-muted-foreground">({voices.length})</span>}
+          </h3>
+
+          {isLoading && (
+            <div className="flex items-center justify-center py-16 text-muted-foreground">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading voices…
+            </div>
+          )}
+          {isError && (
+            <p className="py-16 text-center text-sm text-red-400">Could not load your voices.</p>
+          )}
+          {!isLoading && !isError && voices?.length === 0 && (
+            <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+              <MicOff className="h-10 w-10 text-muted-foreground/40" />
+              <p className="text-sm text-muted-foreground">
+                No voices yet. Record or upload a sample and clone your first voice.
+              </p>
+            </div>
+          )}
+          {!isLoading && !isError && voices && voices.length > 0 && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {voices.map((voice) => (
+                <VoiceCard
+                  key={voice.id}
+                  voice={voice}
+                  onDelete={deleteVoice.mutate}
+                  deleting={deleteVoice.isPending && deleteVoice.variables === voice.id}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}

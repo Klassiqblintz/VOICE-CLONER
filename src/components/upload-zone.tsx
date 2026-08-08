@@ -1,0 +1,136 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import { UploadCloud, FileAudio, X, CheckCircle2, AlertCircle, Music2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "@/store/toast";
+import { readAudioDuration, formatDuration } from "@/lib/audio";
+
+const ACCEPTED = [".mp3", ".wav", ".m4a"];
+const ACCEPTED_TYPES = ["audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/x-m4a", "audio/m4a", "audio/aac", "audio/ogg", "audio/webm"];
+const MAX_SECONDS = 60;
+const MIN_SECONDS = 10;
+
+export function UploadZone({ onAudioReady }: { onAudioReady: (file: File | null) => void }) {
+  const [dragOver, setDragOver] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [duration, setDuration] = useState<number | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const validate = useCallback(async (f: File) => {
+    const ext = "." + (f.name.split(".").pop() ?? "").toLowerCase();
+    if (!ACCEPTED.includes(ext) && !ACCEPTED_TYPES.includes(f.type)) {
+      toast("Unsupported format — use .mp3, .wav or .m4a", "error");
+      return;
+    }
+
+    let d: number;
+    try {
+      d = await readAudioDuration(f);
+    } catch {
+      toast("Could not read the audio file", "error");
+      return;
+    }
+
+    setDuration(d);
+    if (d < MIN_SECONDS || d > MAX_SECONDS) {
+      toast(`Sample must be ${MIN_SECONDS}–${MAX_SECONDS}s (this one is ${formatDuration(d)})`, "error");
+      setFile(null);
+      return;
+    }
+
+    setFile(f);
+    setPreviewUrl((u) => {
+      if (u) URL.revokeObjectURL(u);
+      return URL.createObjectURL(f);
+    });
+    onAudioReady(f);
+  }, [onAudioReady]);
+
+  function clear() {
+    setFile(null);
+    setDuration(null);
+    setPreviewUrl((u) => {
+      if (u) URL.revokeObjectURL(u);
+      return null;
+    });
+    onAudioReady(null);
+  }
+
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <h3 className="mb-4 flex items-center gap-2 font-medium">
+        <UploadCloud className="h-4 w-4 text-emerald-400" /> Upload Sample
+      </h3>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept={ACCEPTED.join(",")}
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void validate(f);
+          e.target.value = "";
+        }}
+      />
+
+      {file ? (
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+            <FileAudio className="h-8 w-8 shrink-0 text-emerald-400" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{file.name}</p>
+              <p className="text-xs text-emerald-400/80">
+                {(file.size / 1024 / 1024).toFixed(1)} MB{duration ? ` · ${formatDuration(duration)}` : ""}
+              </p>
+            </div>
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={clear}
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-red-400"
+            >
+              <X className="h-4 w-4" /> Remove
+            </button>
+          </div>
+          <audio src={previewUrl ?? undefined} controls className="w-full" />
+        </div>
+      ) : (
+        <button
+          onClick={() => inputRef.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            const f = e.dataTransfer.files?.[0];
+            if (f) void validate(f);
+          }}
+          className={cn(
+            "flex w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-all",
+            dragOver
+              ? "border-emerald-500/60 bg-emerald-500/10"
+              : "border-border bg-muted/40 hover:border-emerald-500/40 hover:bg-muted/70"
+          )}
+        >
+          <Music2 className={cn("h-10 w-10", dragOver ? "text-emerald-400" : "text-muted-foreground")} />
+          <div>
+            <p className="text-sm font-medium">Drag & drop your voice sample</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              or click to browse · .mp3, .wav, .m4a
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+            <AlertCircle className="h-3.5 w-3.5" /> Must be {MIN_SECONDS}–{MAX_SECONDS}s
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
