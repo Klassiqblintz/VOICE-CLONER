@@ -1,30 +1,34 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth, AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { unlink } from "fs/promises";
-import path from "path";
+import { deleteSample } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
 type Params = Promise<{ id: string }>;
 
 export async function DELETE(_req: Request, { params }: { params: Params }) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  let user;
+  try {
+    user = await auth();
+  } catch (e) {
+    if (e instanceof AuthError) {
+      return NextResponse.json({ error: e.message }, { status: 401 });
+    }
+    throw e;
   }
 
   const { id } = await params;
 
   const voice = await prisma.voice.findFirst({
-    where: { id, userId: session.user.id },
+    where: { id, userId: user.id },
   });
   if (!voice) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  if (voice.sampleFileName) {
-    await unlink(path.join(process.cwd(), "samples", voice.sampleFileName)).catch(() => {});
+  if (voice.samplePath) {
+    await deleteSample(voice.samplePath);
   }
 
   await prisma.voice.delete({ where: { id: voice.id } });

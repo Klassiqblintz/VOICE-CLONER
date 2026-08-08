@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { auth, AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createFishVoiceModel, resolveFishApiKey, FishAuthError, FishApiError } from "@/lib/fish";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
+import { uploadSample } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -12,9 +11,14 @@ const ALLOWED_TYPES = new Set(["audio/mpeg", "audio/wav", "audio/x-wav", "audio/
 const MAX_SIZE = 25 * 1024 * 1024;
 
 export async function POST(req: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  let user;
+  try {
+    user = await auth();
+  } catch (e) {
+    if (e instanceof AuthError) {
+      return NextResponse.json({ error: e.message }, { status: 401 });
+    }
+    throw e;
   }
 
   let formData: FormData;
@@ -45,9 +49,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Audio file is too large (max 25MB)" }, { status: 400 });
   }
 
-  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
-  if (!user) return NextResponse.json({ error: "Account not found" }, { status: 404 });
-
   let apiKey: string;
   try {
     apiKey = resolveFishApiKey(user.fishApiKey);
@@ -72,11 +73,8 @@ export async function POST(req: Request) {
     }
 
     const sampleExt = (audio.name.split(".").pop() ?? "bin").toLowerCase();
-    const sampleFileName = `${model._id}.${sampleExt}`;
-    const dir = path.join(process.cwd(), "samples");
-    await mkdir(dir, { recursive: true });
-    const buffer = Buffer.from(await audio.arrayBuffer());
-    await writeFile(path.join(dir, sampleFileName), buffer);
+    const samplePath = `${user.id}/${model._id}.${sampleExt}`;
+    await uploadSample(samplePath, audio);
 
     const voice = await prisma.voice.create({
       data: {
@@ -85,7 +83,7 @@ export async function POST(req: Request) {
         title: model.title ?? title,
         description: model.description ?? description ?? null,
         state: model.state ?? "created",
-        sampleFileName,
+        samplePath,
       },
     });
 

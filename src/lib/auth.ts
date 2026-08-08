@@ -1,61 +1,48 @@
-import NextAuth, { type NextAuthConfig } from "next-auth";
-import Credentials from "next-auth/providers/credentials";
-import Google from "next-auth/providers/google";
-import { PrismaAdapter } from "@auth/prisma-adapter";
-import bcrypt from "bcryptjs";
+import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import type { User } from "@/generated/prisma/client";
 
-const googleConfigured = () =>
-  Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+export type AppUser = Pick<User, "id" | "name" | "email" | "image" | "fishApiKey">;
 
-export const authConfig = {
-  adapter: PrismaAdapter(prisma),
-  session: { strategy: "jwt" },
-  pages: {
-    signIn: "/login",
-  },
-  providers: [
-    Credentials({
-      name: "Email & Password",
-      credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
-      },
-      async authorize(credentials) {
-        const email = String(credentials?.email ?? "").toLowerCase().trim();
-        const password = String(credentials?.password ?? "");
-        if (!email || !password) return null;
+export class AuthError extends Error {
+  constructor(message = "Unauthorized") {
+    super(message);
+    this.name = "AuthError";
+  }
+}
 
-        const user = await prisma.user.findUnique({ where: { email } });
-        if (!user?.passwordHash) return null;
+/**
+ * Returns the authenticated Supabase user (server-side).
+ * Throws AuthError when there is no valid session.
+ */
+export async function requireUser(): Promise<AppUser> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
 
-        const valid = await bcrypt.compare(password, user.passwordHash);
-        if (!valid) return null;
+  if (error || !user) throw new AuthError();
 
-        return { id: user.id, email: user.email, name: user.name, image: user.image };
-      },
-    }),
-    ...(googleConfigured()
-      ? [
-          Google({
-            clientId: process.env.GOOGLE_CLIENT_ID!,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-          }),
-        ]
-      : []),
-  ],
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user) token.sub = user.id;
-      return token;
+  const profile = await prisma.user.upsert({
+    where: { id: user.id },
+    update: {
+      email: user.email ?? "",
+      name: user.user_metadata?.name ?? user.email ?? null,
+      image: user.user_metadata?.avatar_url ?? user.user_metadata?.picture ?? null,
     },
-    async session({ session, token }) {
-      if (session.user && token.sub) {
-        session.user.id = token.sub;
-      }
-      return session;
+    create: {
+      id: user.id,
+      email: user.email ?? "",
+      name: user.user_metadata?.name ?? null,
+      image: user.user_metadata?.avatar_url ?? user.user_metadata?.picture ?? null,
     },
-  },
-} satisfies NextAuthConfig;
+  });
 
-export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);
+  return profile;
+}
+
+/**
+ * Legacy name kept so API routes can call `auth()` unchanged.
+ */
+export { requireUser as auth };

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { createClient } from "@/lib/supabase/client";
 import { Mail, Lock, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ export function RegisterForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,35 +26,45 @@ export function RegisterForm() {
     }
     setSubmitting(true);
     try {
-      const res = await fetch("/api/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        toast(json.error ?? "Registration failed", "error");
-        return;
-      }
-      const signInRes = await signIn("credentials", {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signUp({
         email,
         password,
-        redirect: false,
-        callbackUrl: "/dashboard",
+        options: { data: { name } },
       });
-      if (signInRes?.error) {
-        toast("Account created — please log in", "success");
-        router.push("/login");
-      } else {
-        toast("Welcome to Klassiq-Klones!", "success");
-        router.push("/dashboard");
-        router.refresh();
+      if (error) {
+        toast(error.message, "error");
+        return;
       }
+      toast("Account created!", "success");
+      setConfirming(true);
     } catch {
       toast("Something went wrong. Try again.", "error");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function continueToLogin() {
+    router.push("/login");
+  }
+
+  if (confirming) {
+    return (
+      <div className="space-y-4 py-2 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15">
+          <Mail className="h-6 w-6 text-emerald-400" />
+        </div>
+        <h2 className="text-lg font-semibold">Check your inbox</h2>
+        <p className="text-sm text-muted-foreground">
+          We sent a confirmation link to <span className="font-medium text-foreground">{email}</span>.
+          Click it to activate your account, then log in.
+        </p>
+        <Button type="button" className="w-full" size="lg" variant="outline" onClick={continueToLogin}>
+          I confirmed — go to log in
+        </Button>
+      </div>
+    );
   }
 
   return (

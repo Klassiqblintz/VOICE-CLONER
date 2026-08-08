@@ -6,7 +6,7 @@ import { DashboardStats } from "@/components/dashboard-stats";
 export const metadata: Metadata = { title: "Dashboard — Klassik-Klones" };
 
 export default async function DashboardPage() {
-  const session = await auth();
+  const user = await auth();
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
@@ -14,7 +14,7 @@ export default async function DashboardPage() {
 <h1 className="text-2xl font-bold sm:text-3xl">
           Welcome back{" "}
           <span className="bg-gradient-to-r from-purple-400 to-emerald-400 bg-clip-text text-transparent">
-            {session?.user?.name ?? "Creator"}
+            {user?.name ?? "Creator"}
           </span>
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">

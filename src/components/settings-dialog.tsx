@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -12,11 +11,12 @@ import { toast } from "@/store/toast";
 export function SettingsDialog({
   open,
   onOpenChange,
+  userEmail,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  userEmail?: string;
 }) {
-  const { data: session } = useSession();
   const [apiKey, setApiKey] = useState("");
   const [hasKey, setHasKey] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -25,7 +25,7 @@ export function SettingsDialog({
   const checking = !loaded;
 
   useEffect(() => {
-    if (!open || !session) return;
+    if (!open) return;
     let cancelled = false;
     fetch("/api/user/apikey")
       .then(async (res) => {
@@ -45,7 +45,7 @@ export function SettingsDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, session]);
+  }, [open]);
 
   async function saveKey() {
     if (!apiKey.trim() && !hasKey) return;
@@ -73,7 +73,7 @@ export function SettingsDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Account Settings"
-      description={session?.user?.email ?? ""}
+      description={userEmail ?? ""}
     >
       <div className="space-y-5">
         <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 p-4">

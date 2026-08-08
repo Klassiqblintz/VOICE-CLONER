@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { auth, AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -13,9 +13,14 @@ const apiKeySchema = z.object({
 });
 
 export async function PATCH(req: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  let user;
+  try {
+    user = await auth();
+  } catch (e) {
+    if (e instanceof AuthError) {
+      return NextResponse.json({ error: e.message }, { status: 401 });
+    }
+    throw e;
   }
 
   let body: unknown;
@@ -33,7 +38,7 @@ export async function PATCH(req: Request) {
   const value = parsed.data.apiKey.trim();
 
   await prisma.user.update({
-    where: { id: session.user.id },
+    where: { id: user.id },
     data: { fishApiKey: value || null },
   });
 
@@ -44,15 +49,20 @@ export async function PATCH(req: Request) {
 }
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  let user;
+  try {
+    user = await auth();
+  } catch (e) {
+    if (e instanceof AuthError) {
+      return NextResponse.json({ error: e.message }, { status: 401 });
+    }
+    throw e;
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
+  const profile = await prisma.user.findUnique({
+    where: { id: user.id },
     select: { fishApiKey: true },
   });
 
-  return NextResponse.json({ hasKey: Boolean(user?.fishApiKey) });
+  return NextResponse.json({ hasKey: Boolean(profile?.fishApiKey) });
 }

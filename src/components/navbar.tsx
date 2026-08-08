@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AudioWaveform, LayoutDashboard, Mic, Settings, Sparkles, LogOut } from "lucide-react";
-import { signOut } from "next-auth/react";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { toast } from "@/store/toast";
@@ -15,7 +15,7 @@ const navItems = [
   { href: "/studio", label: "Studio", icon: Sparkles },
 ];
 
-export function Navbar() {
+export function Navbar({ userEmail }: { userEmail?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -25,7 +25,8 @@ export function Navbar() {
   if (isAuthPage) return null;
 
   async function handleSignOut() {
-    await signOut({ redirect: false });
+    const supabase = createClient();
+    await supabase.auth.signOut();
     toast("Signed out", "info");
     router.push("/");
     router.refresh();
@@ -106,7 +107,7 @@ export function Navbar() {
           })}
         </nav>
       </header>
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} userEmail={userEmail} />
     </>
   );
 }

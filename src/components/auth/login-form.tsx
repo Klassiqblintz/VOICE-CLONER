@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { createClient } from "@/lib/supabase/client";
 import { Mail, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,19 +22,17 @@ export function LoginForm() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const res = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-        callbackUrl,
-      });
-      if (res?.error) {
-        toast("Invalid email or password", "error");
-      } else {
-        toast("Welcome back!", "success");
-        router.push(callbackUrl);
-        router.refresh();
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        toast(error.message === "Invalid login credentials"
+          ? "Invalid email or password"
+          : error.message, "error");
+        return;
       }
+      toast("Welcome back!", "success");
+      router.push(callbackUrl);
+      router.refresh();
     } catch {
       toast("Something went wrong. Try again.", "error");
     } finally {

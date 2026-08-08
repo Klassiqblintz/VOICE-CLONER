@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { auth, AuthError } from "@/lib/auth";
 import { generateSpeech, resolveFishApiKey, FishAuthError } from "@/lib/fish";
 
 export const runtime = "nodejs";
@@ -17,9 +16,14 @@ const generateSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  let user;
+  try {
+    user = await auth();
+  } catch (e) {
+    if (e instanceof AuthError) {
+      return NextResponse.json({ error: e.message }, { status: 401 });
+    }
+    throw e;
   }
 
   let body: unknown;
@@ -36,9 +40,6 @@ export async function POST(req: Request) {
       { status: 400 }
     );
   }
-
-  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
-  if (!user) return NextResponse.json({ error: "Account not found" }, { status: 404 });
 
   let apiKey: string;
   try {

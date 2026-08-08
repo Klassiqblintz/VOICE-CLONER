@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/store/toast";
 
@@ -15,9 +15,12 @@ export default function GoogleButton({ enabled }: { enabled: boolean }) {
   async function handleGoogle() {
     setLoading(true);
     try {
-      await signIn("google", {
-        callbackUrl: searchParams.get("callbackUrl") ?? "/dashboard",
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: searchParams.get("callbackUrl") ?? "/dashboard" },
       });
+      if (error) throw error;
     } catch {
       toast("Google sign-in failed", "error");
       setLoading(false);
