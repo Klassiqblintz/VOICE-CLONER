@@ -11,14 +11,18 @@ export function blobToFile(blob: Blob, name: string, type: string): File {
 export function readAudioDuration(file: File): Promise<number> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
-    const audio = new Audio();
-    audio.src = url;
-    audio.onloadedmetadata = () => {
+    const element: HTMLMediaElement =
+      file.type.startsWith("video/") || !("Audio" in window)
+        ? document.createElement("video")
+        : new Audio();
+    element.preload = "metadata";
+    element.src = url;
+    element.onloadedmetadata = () => {
       URL.revokeObjectURL(url);
-      if (!Number.isFinite(audio.duration)) reject(new Error("Could not read audio duration"));
-      else resolve(audio.duration);
+      if (!Number.isFinite(element.duration)) reject(new Error("Could not read audio duration"));
+      else resolve(element.duration);
     };
-    audio.onerror = () => {
+    element.onerror = () => {
       URL.revokeObjectURL(url);
       reject(new Error("Could not read audio file"));
     };

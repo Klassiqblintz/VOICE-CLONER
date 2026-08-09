@@ -32,7 +32,7 @@ export default async function DashboardPage() {
           </div>
           <h2 className="text-lg font-semibold">Clone a Voice</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Record or upload a 10–60s sample to create an instant voice clone.
+            Record or upload a 10s–2min sample to create an instant voice clone.
           </p>
           <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
             Start cloning <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

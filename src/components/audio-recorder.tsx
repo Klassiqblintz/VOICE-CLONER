@@ -1,18 +1,20 @@
 "use client";
 
 import { useRef, useState, useEffect, useCallback } from "react";
-import { Mic, Square, Timer, Trash2, AudioLines } from "lucide-react";
+import { Mic, Square, Timer, Trash2, AudioLines, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/store/toast";
 import { convertToWavFile, formatDuration } from "@/lib/audio";
+import { uploadSampleDirect, type UploadedSample } from "@/lib/client-storage";
 
-const MAX_SECONDS = 60;
+const MAX_SECONDS = 120;
 const MIN_SECONDS = 10;
 
-export function AudioRecorder({ onAudioReady }: { onAudioReady: (file: File | null) => void }) {
+export function AudioRecorder({ onAudioReady }: { onAudioReady: (upload: UploadedSample | null) => void }) {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [hasRecording, setHasRecording] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -56,8 +58,17 @@ export function AudioRecorder({ onAudioReady }: { onAudioReady: (file: File | nu
             if (u) URL.revokeObjectURL(u);
             return URL.createObjectURL(wav);
           });
-          onAudioReady(wav);
-          toast("Recording captured — ready to clone", "success");
+          setUploading(true);
+          try {
+            const uploaded = await uploadSampleDirect(wav);
+            onAudioReady(uploaded);
+            toast("Recording captured — ready to clone", "success");
+          } catch (e) {
+            toast(e instanceof Error ? e.message : "Upload failed — try again", "error");
+            onAudioReady(null);
+          } finally {
+            setUploading(false);
+          }
         } catch {
           toast("Could not process recording. Try uploading a file instead.", "error");
         }
@@ -163,8 +174,8 @@ export function AudioRecorder({ onAudioReady }: { onAudioReady: (file: File | nu
       )}
 
       <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Timer className="h-3.5 w-3.5" /> Auto-stops at {MAX_SECONDS}s — 10–60s recommended for
-        instant cloning.
+        <Timer className="h-3.5 w-3.5" /> Auto-stops at {MAX_SECONDS}s ({MAX_SECONDS / 60} min) — 10s–2min
+        recommended for instant cloning.
       </p>
     </div>
   );

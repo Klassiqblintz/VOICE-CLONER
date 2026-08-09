@@ -1,52 +1,81 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { UploadCloud, FileAudio, X, CheckCircle2, AlertCircle, Music2 } from "lucide-react";
+import { UploadCloud, FileAudio, X, CheckCircle2, AlertCircle, Music2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/store/toast";
 import { readAudioDuration, formatDuration } from "@/lib/audio";
+import { uploadSampleDirect, type UploadedSample } from "@/lib/client-storage";
 
-const ACCEPTED = [".mp3", ".wav", ".m4a"];
-const ACCEPTED_TYPES = ["audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/x-m4a", "audio/m4a", "audio/aac", "audio/ogg", "audio/webm"];
-const MAX_SECONDS = 60;
+const ACCEPTED = [".mp3", ".wav", ".m4a", ".mp4"];
+const ACCEPTED_TYPES = [
+  "audio/mpeg",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/m4a",
+  "audio/aac",
+  "audio/ogg",
+  "audio/webm",
+  "video/mp4",
+];
+const MAX_SECONDS = 120;
 const MIN_SECONDS = 10;
 
-export function UploadZone({ onAudioReady }: { onAudioReady: (file: File | null) => void }) {
+export function UploadZone({ onAudioReady }: { onAudioReady: (upload: UploadedSample | null) => void }) {
   const [dragOver, setDragOver] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const validate = useCallback(async (f: File) => {
-    const ext = "." + (f.name.split(".").pop() ?? "").toLowerCase();
-    if (!ACCEPTED.includes(ext) && !ACCEPTED_TYPES.includes(f.type)) {
-      toast("Unsupported format — use .mp3, .wav or .m4a", "error");
-      return;
-    }
+  const validate = useCallback(
+    async (f: File) => {
+      const ext = "." + (f.name.split(".").pop() ?? "").toLowerCase();
+      if (!ACCEPTED.includes(ext) && !ACCEPTED_TYPES.includes(f.type)) {
+        toast("Unsupported format — use .mp3, .wav, .m4a or .mp4", "error");
+        return;
+      }
 
-    let d: number;
-    try {
-      d = await readAudioDuration(f);
-    } catch {
-      toast("Could not read the audio file", "error");
-      return;
-    }
+      let d: number;
+      try {
+        d = await readAudioDuration(f);
+      } catch {
+        toast("Could not read the audio file", "error");
+        return;
+      }
 
-    setDuration(d);
-    if (d < MIN_SECONDS || d > MAX_SECONDS) {
-      toast(`Sample must be ${MIN_SECONDS}–${MAX_SECONDS}s (this one is ${formatDuration(d)})`, "error");
-      setFile(null);
-      return;
-    }
+      setDuration(d);
+      if (d < MIN_SECONDS || d > MAX_SECONDS) {
+        toast(`Sample must be ${MIN_SECONDS}s–${MAX_SECONDS}s (this one is ${formatDuration(d)})`, "error");
+        setFile(null);
+        return;
+      }
 
-    setFile(f);
-    setPreviewUrl((u) => {
-      if (u) URL.revokeObjectURL(u);
-      return URL.createObjectURL(f);
-    });
-    onAudioReady(f);
-  }, [onAudioReady]);
+      setFile(f);
+      setPreviewUrl((u) => {
+        if (u) URL.revokeObjectURL(u);
+        return URL.createObjectURL(f);
+      });
+
+      setUploading(true);
+      try {
+        const uploaded = await uploadSampleDirect(f);
+        onAudioReady(uploaded);
+        toast("Sample uploaded — ready to clone", "success");
+      } catch (e) {
+        toast(e instanceof Error ? e.message : "Upload failed — try again", "error");
+        setFile(null);
+        setDuration(null);
+        onAudioReady(null);
+      } finally {
+        setUploading(false);
+      }
+    },
+    [onAudioReady]
+  );
 
   function clear() {
     setFile(null);
@@ -57,6 +86,8 @@ export function UploadZone({ onAudioReady }: { onAudioReady: (file: File | null)
     });
     onAudioReady(null);
   }
+
+  const isVideo = file?.type.startsWith("video/");
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5">
@@ -86,17 +117,26 @@ export function UploadZone({ onAudioReady }: { onAudioReady: (file: File | null)
                 {(file.size / 1024 / 1024).toFixed(1)} MB{duration ? ` · ${formatDuration(duration)}` : ""}
               </p>
             </div>
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+            {uploading ? (
+              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-emerald-400" />
+            ) : (
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+            )}
           </div>
           <div className="flex gap-2">
             <button
               onClick={clear}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-red-400"
+              disabled={uploading}
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-red-400 disabled:opacity-50"
             >
-              <X className="h-4 w-4" /> Remove
+              <X className="h-4 w-4" /> {uploading ? "Uploading…" : "Remove"}
             </button>
           </div>
-          <audio src={previewUrl ?? undefined} controls className="w-full" />
+          {isVideo ? (
+            <video src={previewUrl ?? undefined} controls className="w-full" />
+          ) : (
+            <audio src={previewUrl ?? undefined} controls className="w-full" />
+          )}
         </div>
       ) : (
         <button
@@ -123,11 +163,11 @@ export function UploadZone({ onAudioReady }: { onAudioReady: (file: File | null)
           <div>
             <p className="text-sm font-medium">Drag & drop your voice sample</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              or click to browse · .mp3, .wav, .m4a
+              or click to browse · .mp3, .wav, .m4a, .mp4
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
-            <AlertCircle className="h-3.5 w-3.5" /> Must be {MIN_SECONDS}–{MAX_SECONDS}s
+            <AlertCircle className="h-3.5 w-3.5" /> Must be {MIN_SECONDS}s–{MAX_SECONDS}s
           </span>
         </button>
       )}

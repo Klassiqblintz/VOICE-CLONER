@@ -98,8 +98,8 @@ export default async function HomePage() {
               </div>
               <h3 className="mb-2 font-semibold">Instant Voice Cloning</h3>
               <p className="text-sm text-muted-foreground">
-                Upload or record a 10–60 second sample. Fast-mode training makes your voice ready
-                almost immediately.
+                Upload or record a 10 second to 2 minute sample. Fast-mode training makes your voice
+                ready almost immediately.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-card p-6 transition-colors hover:border-purple-500/40">

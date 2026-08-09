@@ -9,21 +9,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/store/toast";
 import { useVoices } from "@/hooks/use-voices";
+import type { UploadedSample } from "@/lib/client-storage";
 import { Loader2, Plus, Sparkles, MicOff } from "lucide-react";
 
 export function CloneClient() {
   const { data: voices, isLoading, isError, deleteVoice, invalidate } = useVoices();
-  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [sample, setSample] = useState<UploadedSample | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [cloning, setCloning] = useState(false);
 
-  const handleAudioReady = useCallback((file: File | null) => {
-    setAudioFile(file);
+  const handleAudioReady = useCallback((upload: UploadedSample | null) => {
+    setSample(upload);
   }, []);
 
   async function createClone() {
-    if (!audioFile) {
+    if (!sample) {
       toast("Add an audio sample first — record or upload one", "error");
       return;
     }
@@ -34,14 +35,15 @@ export function CloneClient() {
 
     setCloning(true);
     try {
-      const form = new FormData();
-      form.append("title", title.trim());
-      form.append("description", description.trim());
-      form.append("audio", audioFile);
-
       const res = await fetch("/api/voices/clone", {
         method: "POST",
-        body: form,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          description: description.trim(),
+          samplePath: sample.samplePath,
+        }),
+        signal: AbortSignal.timeout(180_000),
       });
       const json = await res.json().catch(() => ({}));
 
@@ -51,7 +53,7 @@ export function CloneClient() {
       }
 
       toast(`Voice "${json.title}" created — starting training`, "success");
-      setAudioFile(null);
+      setSample(null);
       setTitle("");
       setDescription("");
       invalidate();
@@ -69,8 +71,8 @@ export function CloneClient() {
           <Sparkles className="h-7 w-7 text-purple-400" /> Instant Voice Cloning
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Record or upload a clean 10–60 second sample of your voice. Fast-mode training makes the
-          clone usable almost immediately.
+          Record or upload a clean 10 second to 2 minute sample of your voice. Fast-mode training
+          makes the clone usable almost immediately.
         </p>
       </div>
 
@@ -111,9 +113,9 @@ export function CloneClient() {
                 size="lg"
                 onClick={createClone}
                 loading={cloning}
-                disabled={!audioFile || !title.trim()}
+                disabled={!sample || !title.trim()}
               >
-                {!audioFile ? (
+                {!sample ? (
                   <>
                     <MicOff className="h-4 w-4" /> Add a sample to clone
                   </>

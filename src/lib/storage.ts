@@ -2,10 +2,22 @@ import { createClient } from "@supabase/supabase-js";
 
 const BUCKET = "voice-samples";
 
+async function fetchWithRetry(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const withTimeout = async () => fetch(input, { ...init, signal: AbortSignal.timeout(120_000) });
+  try {
+    return await withTimeout();
+  } catch (e) {
+    if (e instanceof TypeError && e.cause && typeof e.cause === "object" && "code" in e.cause && (e.cause as { code: string }).code === "ECONNRESET") {
+      return withTimeout();
+    }
+    throw e;
+  }
+}
+
 const admin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { persistSession: false, autoRefreshToken: false } }
+  { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: fetchWithRetry } }
 );
 
 export async function ensureBucket(): Promise<void> {
@@ -28,6 +40,19 @@ export async function uploadSample(path: string, file: File): Promise<void> {
     upsert: true,
   });
   if (error) throw error;
+}
+
+export async function createSampleUploadUrl(path: string): Promise<string> {
+  await ensureBucket();
+  const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path);
+  if (error || !data) throw error ?? new Error("Could not create upload URL");
+  return data.signedUrl;
+}
+
+export async function downloadSample(path: string): Promise<{ blob: Blob; size: number }> {
+  const { data, error } = await admin.storage.from(BUCKET).download(path);
+  if (error || !data) throw error ?? new Error("Sample file missing in storage");
+  return { blob: data, size: data.size };
 }
 
 export async function getSampleUrl(path: string): Promise<string | null> {

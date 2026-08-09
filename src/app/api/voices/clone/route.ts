@@ -3,12 +3,12 @@ import { z } from "zod";
 import { auth, AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createFishVoiceModel, resolveFishApiKey, FishAuthError, FishApiError } from "@/lib/fish";
-import { uploadSample } from "@/lib/storage";
+import { downloadSample } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
-const ALLOWED_TYPES = new Set(["audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/webm", "audio/ogg", "audio/m4a", "audio/x-m4a", "audio/aac"]);
-const MAX_SIZE = 25 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = new Set(["mp3", "wav", "m4a", "mp4", "ogg", "webm", "aac", "flac", "opus"]);
+const MAX_SIZE = 100 * 1024 * 1024;
 
 export async function POST(req: Request) {
   let user;
@@ -21,32 +21,42 @@ export async function POST(req: Request) {
     throw e;
   }
 
-  let formData: FormData;
+  let body: { title?: unknown; description?: unknown; samplePath?: unknown };
   try {
-    formData = await req.formData();
+    body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Expected multipart/form-data" }, { status: 400 });
+    return NextResponse.json({ error: "Expected JSON body" }, { status: 400 });
   }
 
-  const title = String(formData.get("title") ?? "").trim();
-  const description = String(formData.get("description") ?? "").trim() || undefined;
-  const audio = formData.get("audio") as File | null;
+  const title = String(body.title ?? "").trim();
+  const description = String(body.description ?? "").trim() || undefined;
+  const samplePath = String(body.samplePath ?? "");
 
   const titleOk = z.string().min(1, "Title is required").max(80).safeParse(title).success;
   if (!titleOk) {
     return NextResponse.json({ error: "Title is required (max 80 chars)" }, { status: 400 });
   }
-  if (!audio || !(audio instanceof File)) {
-    return NextResponse.json({ error: "An audio sample file is required" }, { status: 400 });
+  if (!samplePath.startsWith(`${user.id}/`)) {
+    return NextResponse.json({ error: "Invalid sample path" }, { status: 400 });
   }
-  if (!ALLOWED_TYPES.has(audio.type)) {
+
+  const extension = (samplePath.split(".").pop() ?? "").toLowerCase();
+  if (!ALLOWED_EXTENSIONS.has(extension)) {
     return NextResponse.json(
-      { error: "Unsupported audio type. Use .mp3, .wav, or .m4a" },
+      { error: "Unsupported audio type. Use .mp3, .wav, .m4a or .mp4" },
       { status: 400 }
     );
   }
-  if (audio.size > MAX_SIZE) {
-    return NextResponse.json({ error: "Audio file is too large (max 25MB)" }, { status: 400 });
+
+  let sample: { blob: Blob; size: number };
+  try {
+    sample = await downloadSample(samplePath);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Sample file missing";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+  if (sample.size > MAX_SIZE) {
+    return NextResponse.json({ error: "Audio file is too large (max 100MB)" }, { status: 400 });
   }
 
   let apiKey: string;
@@ -58,11 +68,15 @@ export async function POST(req: Request) {
   }
 
   try {
+    const audioFile = new File([sample.blob], `sample.${extension}`, {
+      type: sample.blob.type || "application/octet-stream",
+    });
+
     const model = await createFishVoiceModel({
       apiKey,
       title,
       description,
-      audioFile: audio,
+      audioFile,
     });
 
     if (model.state === "failed" || model.state === "error") {
@@ -71,10 +85,6 @@ export async function POST(req: Request) {
         { status: 502 }
       );
     }
-
-    const sampleExt = (audio.name.split(".").pop() ?? "bin").toLowerCase();
-    const samplePath = `${user.id}/${model._id}.${sampleExt}`;
-    await uploadSample(samplePath, audio);
 
     const voice = await prisma.voice.create({
       data: {

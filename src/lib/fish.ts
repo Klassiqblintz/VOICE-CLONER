@@ -59,6 +59,7 @@ export async function createFishVoiceModel(opts: {
     method: "POST",
     headers: { Authorization: `Bearer ${opts.apiKey}` },
     body: form,
+    signal: AbortSignal.timeout(180_000),
   });
 
   if (!res.ok) {
@@ -96,6 +97,7 @@ export async function generateSpeech(opts: { apiKey: string } & TTSOptions): Pro
       model: opts.model ?? "s2.1-pro",
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(90_000),
   });
 }
 
