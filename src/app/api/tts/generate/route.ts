@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { auth, AuthError } from "@/lib/auth";
-import { generateSpeech, resolveFishApiKey, FishAuthError } from "@/lib/fish";
+import { prisma } from "@/lib/prisma";
+import { generateSpeech, resolveFishApiKey, FishAuthError, FishApiError } from "@/lib/fish";
+import { uploadGenerationFile } from "@/lib/storage";
 
 export const runtime = "nodejs";
+
+const MAX_VARIANTS = 3;
 
 const generateSchema = z.object({
   text: z.string().min(1, "Text is required").max(5000),
@@ -12,7 +17,8 @@ const generateSchema = z.object({
   volume: z.number().min(-20).max(20).optional(),
   normalize_loudness: z.boolean().optional(),
   normalize: z.boolean().optional(),
-  model: z.enum(["s2.1-pro", "s2.1-pro-free"]).default("s2.1-pro"),
+  model: z.enum(["s2.1-pro", "s2.1-pro-free"]).default("s2.1-pro-free"),
+  variants: z.number().int().min(1).max(MAX_VARIANTS).default(MAX_VARIANTS),
 });
 
 export async function POST(req: Request) {
@@ -41,6 +47,17 @@ export async function POST(req: Request) {
     );
   }
 
+  if (!parsed.data.reference_id) {
+    return NextResponse.json({ error: "Select a cloned voice first" }, { status: 400 });
+  }
+
+  const voice = await prisma.voice.findFirst({
+    where: { id: parsed.data.reference_id, userId: user.id },
+  });
+  if (!voice) {
+    return NextResponse.json({ error: "Voice not found" }, { status: 404 });
+  }
+
   let apiKey: string;
   try {
     apiKey = resolveFishApiKey(user.fishApiKey);
@@ -49,11 +66,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  try {
-    const upstream = await generateSpeech({
+  const calls = Array.from({ length: parsed.data.variants }, () =>
+    generateSpeech({
       apiKey,
       text: parsed.data.text,
-      referenceId: parsed.data.reference_id,
+      referenceId: voice.fishModelId,
       speed: parsed.data.speed,
       volume: parsed.data.volume,
       normalizeLoudness: parsed.data.normalize_loudness,
@@ -61,36 +78,87 @@ export async function POST(req: Request) {
       model: parsed.data.model,
       format: "mp3",
       latency: "normal",
-    });
+    })
+  );
 
-    if (!upstream.ok) {
-      const text = await upstream.text();
-      let message = `Fish Audio TTS failed (${upstream.status})`;
+  const results = await Promise.allSettled(calls);
+  const okResponses = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  const firstError = results.find((r) => r.status === "rejected") as
+    | PromiseRejectedResult
+    | undefined;
+
+  if (okResponses.length === 0) {
+    const err = firstError?.reason;
+    if (err instanceof FishAuthError) {
+      return NextResponse.json({ error: err.message }, { status: 401 });
+    }
+    if (err instanceof FishApiError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    const message = err instanceof Error ? err.message : "Speech generation failed";
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
+
+  const generationId = randomUUID();
+  const basePath = `generations/${user.id}/${generationId}`;
+  const variantPaths: string[] = [];
+  const failures: string[] = [];
+
+  for (const res of okResponses) {
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      let message = `Fish Audio TTS failed (${res.status})`;
       try {
         const json = JSON.parse(text);
         if (json.message) message = json.message;
       } catch {
         if (text) message = text.slice(0, 300);
       }
-      if (upstream.status === 401 || upstream.status === 403) {
-        return NextResponse.json({ error: message }, { status: 401 });
-      }
-      return NextResponse.json({ error: message }, { status: upstream.status });
+      failures.push(message);
+      continue;
     }
-
-    return new NextResponse(upstream.body, {
-      status: 200,
-      headers: {
-        "Content-Type": "audio/mpeg",
-        "Content-Disposition": 'inline; filename="generated.mp3"',
-        "Cache-Control": "no-store",
-      },
-    });
-  } catch (err) {
-    if (err instanceof FishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: 401 });
+    const index = variantPaths.length;
+    const path = `${basePath}/${index}.mp3`;
+    try {
+      await uploadGenerationFile(path, await res.blob());
+      variantPaths.push(path);
+    } catch {
+      failures.push("Could not save generated audio");
     }
-    const message = err instanceof Error ? err.message : "Speech generation failed";
-    return NextResponse.json({ error: message }, { status: 502 });
   }
+
+  if (variantPaths.length === 0) {
+    return NextResponse.json(
+      { error: failures[0] ?? "Speech generation failed" },
+      { status: 502 }
+    );
+  }
+
+  const generation = await prisma.generation.create({
+    data: {
+      userId: user.id,
+      voiceId: voice.id,
+      text: parsed.data.text,
+      tagMode: parsed.data.text.includes("["),
+      model: parsed.data.model,
+      speed: parsed.data.speed ?? 1,
+      volume: parsed.data.volume ?? 0,
+      normalizeLoudness: parsed.data.normalize_loudness ?? true,
+      normalize: parsed.data.normalize ?? true,
+      variantPaths,
+    },
+  });
+
+  return NextResponse.json(
+    {
+      generationId: generation.id,
+      variants: variantPaths.map((path, index) => ({
+        index,
+        audioUrl: `/api/generations/${generation.id}/audio?variant=${index}`,
+      })),
+      partial: failures.length > 0,
+      warnings: failures,
+    },
+    { status: 201 }
+  );
 }

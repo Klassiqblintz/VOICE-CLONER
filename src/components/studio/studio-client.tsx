@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Sparkles, Loader2, AlertTriangle, Wand2, Radio } from "lucide-react";
+import { Sparkles, Loader2, AlertTriangle, Wand2, Radio, Star, History, FileText, Download, Trash2, Play, Pause } from "lucide-react";
 import { useStudio } from "@/store/studio";
 import { useVoices } from "@/hooks/use-voices";
+import { useGenerations, type Generation } from "@/hooks/use-generations";
 import { stripTags } from "@/lib/tags";
+import { autoTag } from "@/lib/auto-tag";
 import { toast } from "@/store/toast";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -14,12 +16,17 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { WaveformPlayer } from "@/components/studio/waveform-player";
 import { EmotionTagChips } from "@/components/studio/emotion-chips";
+import { formatDateTime, cn } from "@/lib/utils";
+
+type Tab = "canvas" | "history";
 
 export function StudioClient() {
   const studio = useStudio();
   const { data: voices, isLoading: voicesLoading } = useVoices();
+  const generations = useGenerations();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState("Hello world [excited] welcome to Klassiq-Klones!");
+  const [tab, setTab] = useState<Tab>("canvas");
+  const [text, setText] = useState("Hello world! [excited] Welcome to Klassiq-Klones.");
 
   const sortedVoices = [...(voices ?? [])];
   const selectedVoice = sortedVoices.find((v) => v.id === studio.voiceId);
@@ -47,6 +54,16 @@ export function StudioClient() {
     if (!checked) {
       toast("Tag mode off — emotion tags stripped before sending", "info");
     }
+  }
+
+  function handleAutoTag() {
+    const result = autoTag(text);
+    if (result.inserted === 0) {
+      toast("No new tags needed — text already looks tagged", "info");
+      return;
+    }
+    setText(result.text);
+    toast(`Auto-tagged ${result.inserted} spots (emotions + pauses)`, "success");
   }
 
   async function generate() {
@@ -77,7 +94,9 @@ export function StudioClient() {
           normalize_loudness: studio.normalizeLoudness,
           normalize: studio.normalize,
           model: studio.model,
+          variants: 3,
         }),
+        signal: AbortSignal.timeout(300_000),
       });
 
       if (!res.ok) {
@@ -85,16 +104,36 @@ export function StudioClient() {
         throw new Error(json.error ?? "Generation failed");
       }
 
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      studio.setGeneratedUrl(url);
-      toast("Audio generated successfully", "success");
+      const json = await res.json();
+      const urls = await Promise.all(
+        json.variants.map(async (v: { index: number; audioUrl: string }) => {
+          const r = await fetch(v.audioUrl);
+          if (!r.ok) throw new Error("Could not load a generated variant");
+          return { index: v.index, url: URL.createObjectURL(await r.blob()) };
+        })
+      );
+      studio.setVariants(urls, json.generationId as string);
+      toast(
+        json.partial
+          ? `Generated ${urls.length}/3 variants — ${(json.warnings ?? [])[0]}`
+          : "Generated 3 variants — pick your favorite",
+        "success"
+      );
+      generations.invalidate();
     } catch (err) {
       studio.setStatus("error");
       const message = err instanceof Error ? err.message : "Generation failed";
       studio.setErrorMessage(message);
       toast(message, "error");
     }
+  }
+
+  function pickVariant(index: number) {
+    studio.setSelectedVariant(index);
+    if (studio.generationId) {
+      generations.selectVariant.mutate({ id: studio.generationId, variant: index });
+    }
+    toast(`Variant ${index + 1} saved as your best`, "success");
   }
 
   const canGenerate =
@@ -107,8 +146,8 @@ export function StudioClient() {
           <Sparkles className="h-7 w-7 text-purple-400" /> Generation Studio
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Fine-tune prosody, inject emotion tags, and generate studio-quality speech with your
-          cloned voices.
+          Fine-tune prosody, inject emotion tags, generate 3 variants, and pick your favorite.
+          Runs on the free model.
         </p>
       </div>
 
@@ -142,9 +181,12 @@ export function StudioClient() {
                   studio.set("model", e.target.value as "s2.1-pro" | "s2.1-pro-free")
                 }
               >
-                <option value="s2.1-pro">s2.1-pro (production)</option>
-                <option value="s2.1-pro-free">s2.1-pro-free (free tier)</option>
+                <option value="s2.1-pro-free">s2.1-pro-free (free)</option>
+                <option value="s2.1-pro">s2.1-pro (paid)</option>
               </Select>
+              <p className="text-xs text-muted-foreground">
+                Free model by default — emotions are slightly subtler than the paid model.
+              </p>
             </div>
           </section>
 
@@ -246,78 +288,268 @@ export function StudioClient() {
             </div>
             {studio.tagMode && (
               <p className="mb-3 text-xs text-muted-foreground">
-                Emotion tags are parsed inline — s2.1-pro natural-language expressions.
+                Fish reads [tags] inline. They work best at the start of a full sentence — one
+                emotion per sentence.
               </p>
             )}
             <EmotionTagChips disabled={!studio.tagMode} onInsert={insertEmotion} />
           </section>
         </aside>
 
-        {/* ---------- RIGHT PANEL: Text Canvas & Player ---------- */}
+        {/* ---------- RIGHT PANEL: Text Canvas / History ---------- */}
         <div className="space-y-5">
-          <section className="rounded-2xl border border-border bg-card p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-semibold">Text Canvas</h2>
-              <span className="text-xs text-muted-foreground">{text.length} chars</span>
-            </div>
-            <Textarea
-              ref={textareaRef}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Type the text you want to speak… Use [whisper], [excited], [laugh] for expression."
-              className="min-h-[220px] text-base"
-              maxLength={5000}
-            />
-            <div className="mt-4 flex items-center gap-3">
-              <Button
-                size="lg"
-                className="flex-1"
-                onClick={generate}
-                disabled={!canGenerate}
-                loading={studio.status === "generating"}
-              >
-                {studio.status === "generating" ? "Generating…" : "Generate Speech"}
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => {
-                  setText("");
-                  textareaRef.current?.focus();
-                  studio.resetGeneration();
-                }}
-              >
-                Clear
-              </Button>
-            </div>
-            {studio.status === "error" && studio.error && (
-              <p className="mt-3 text-sm text-red-400">{studio.error}</p>
-            )}
-          </section>
+          <div className="flex gap-1 rounded-xl border border-border bg-card p-1">
+            <button
+              onClick={() => setTab("canvas")}
+              className={cn(
+                "flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors",
+                tab === "canvas"
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <FileText className="h-4 w-4" /> Text Canvas
+            </button>
+            <button
+              onClick={() => setTab("history")}
+              className={cn(
+                "flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors",
+                tab === "history"
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <History className="h-4 w-4" /> Generation History
+              {generations.data && generations.data.length > 0 && (
+                <span className="rounded-full bg-purple-500/20 px-2 py-0.5 text-[10px] text-purple-300">
+                  {generations.data.length}
+                </span>
+              )}
+            </button>
+          </div>
 
-          {studio.generatedUrl && (
-            <WaveformPlayer
-              audioUrl={studio.generatedUrl}
-              fileName={`klassiq-${selectedVoice?.title?.toLowerCase().replace(/\s+/g, "-") ?? "voice"}.mp3`}
-            />
+          {tab === "canvas" && (
+            <section className="rounded-2xl border border-border bg-card p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="font-semibold">Text Canvas</h2>
+                <span className="text-xs text-muted-foreground">{text.length} chars</span>
+              </div>
+              <Textarea
+                ref={textareaRef}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Type the text you want to speak… Use [whisper], [excited], [laugh], [long pause] for expression."
+                className="min-h-[220px] text-base"
+                maxLength={5000}
+              />
+              <div className="mt-4 flex items-center gap-3">
+                <Button
+                  size="lg"
+                  className="flex-1"
+                  onClick={generate}
+                  disabled={!canGenerate}
+                  loading={studio.status === "generating"}
+                >
+                  {studio.status === "generating" ? "Generating 3 variants…" : "Generate 3 Variants"}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={handleAutoTag}
+                  disabled={!text.trim() || studio.status === "generating"}
+                  title="Scan the text and insert emotion + pause tags automatically"
+                >
+                  <Sparkles className="h-4 w-4 text-purple-400" /> Auto-Tag
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => {
+                    setText("");
+                    textareaRef.current?.focus();
+                    studio.resetGeneration();
+                  }}
+                >
+                  Clear
+                </Button>
+              </div>
+              {studio.status === "error" && studio.error && (
+                <p className="mt-3 text-sm text-red-400">{studio.error}</p>
+              )}
+            </section>
           )}
 
-          {!studio.generatedUrl && studio.status !== "generating" && (
-            <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-center">
-              <Sparkles className="h-8 w-8 text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground">
-                Your generated audio will appear here as a waveform.
+          {tab === "canvas" && studio.status === "generating" && (
+            <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-purple-500/30 bg-purple-500/5 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-purple-400" />
+              <p className="text-sm text-purple-300">
+                Synthesizing 3 variants on the free model…
               </p>
             </div>
           )}
-          {studio.status === "generating" && (
-            <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-purple-500/30 bg-purple-500/5 text-center">
-              <Loader2 className="h-8 w-8 animate-spin text-purple-400" />
-              <p className="text-sm text-purple-300">Synthesizing your audio stream…</p>
+
+          {tab === "canvas" && studio.variants.length > 0 && (
+            <div className="space-y-4">
+              {studio.variants.map((variant) => {
+                const isPicked = studio.selectedVariant === variant.index;
+                return (
+                  <div key={variant.index}>
+                    <WaveformPlayer
+                      audioUrl={variant.url}
+                      fileName={`klassiq-${selectedVoice?.title?.toLowerCase().replace(/\s+/g, "-") ?? "voice"}-variant-${variant.index + 1}.mp3`}
+                    />
+                    <div className="mt-2 flex items-center justify-center">
+                      <Button
+                        variant={isPicked ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => pickVariant(variant.index)}
+                        disabled={isPicked}
+                      >
+                        <Star className={cn("h-4 w-4", isPicked ? "fill-current" : "")} />
+                        {isPicked ? `Variant ${variant.index + 1} — your best` : `Pick variant ${variant.index + 1}`}
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
+          )}
+
+          {tab === "canvas" && !studio.generatedUrl && studio.status !== "generating" && (
+            <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-center">
+              <Sparkles className="h-8 w-8 text-muted-foreground/40" />
+              <p className="text-sm text-muted-foreground">
+                Your 3 generated variants will appear here as waveforms.
+              </p>
+            </div>
+          )}
+
+          {tab === "history" && (
+            <section className="rounded-2xl border border-border bg-card p-5">
+              <h2 className="mb-4 flex items-center gap-2 font-semibold">
+                <History className="h-4 w-4 text-purple-400" /> Generation History
+              </h2>
+
+              {generations.isLoading && (
+                <div className="flex items-center justify-center py-16 text-muted-foreground">
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading history…
+                </div>
+              )}
+              {generations.isError && (
+                <p className="py-16 text-center text-sm text-red-400">
+                  Could not load your generation history.
+                </p>
+              )}
+              {!generations.isLoading &&
+                !generations.isError &&
+                generations.data?.length === 0 && (
+                  <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+                    <History className="h-10 w-10 text-muted-foreground/40" />
+                    <p className="text-sm text-muted-foreground">
+                      Nothing here yet — generate audio in the Text Canvas and it will be saved
+                      here forever.
+                    </p>
+                  </div>
+                )}
+
+              {generations.data && generations.data.length > 0 && (
+                <ul className="space-y-3">
+                  {generations.data.map((g) => (
+                    <HistoryItem key={g.id} generation={g} />
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
         </div>
       </div>
     </main>
+  );
+}
+
+function HistoryItem({ generation: g }: { generation: Generation }) {
+  const generations = useGenerations();
+  const [playing, setPlaying] = useState(false);
+  const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
+
+  const bestIndex = g.selectedVariant ?? 0;
+
+  function stopPlayback() {
+    setPlaying(false);
+    if (audioEl) {
+      audioEl.pause();
+      setAudioEl(null);
+    }
+  }
+
+  function togglePlay() {
+    if (playing) {
+      stopPlayback();
+      return;
+    }
+    const audio = new Audio(`/api/generations/${g.id}/audio?variant=${bestIndex}`);
+    setAudioEl(audio);
+    audio.onended = () => setPlaying(false);
+    audio.onplay = () => setPlaying(true);
+    audio.onerror = () => {
+      setPlaying(false);
+      toast("Could not play this generation", "error");
+    };
+    void audio.play();
+  }
+
+  const deleting = generations.deleteGeneration.isPending && generations.deleteGeneration.variables === g.id;
+
+  return (
+    <li className="rounded-xl border border-border bg-muted/30 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <p className="truncate text-sm font-semibold">{g.voiceTitle}</p>
+            <span className="rounded-full border border-purple-500/30 bg-purple-500/10 px-2 py-0.5 text-[10px] text-purple-300">
+              {g.model}
+            </span>
+            {g.selectedVariant !== null && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-300">
+                <Star className="h-3 w-3 fill-current" /> Best: Variant {g.selectedVariant + 1}
+              </span>
+            )}
+          </div>
+          <p className="line-clamp-2 text-xs text-muted-foreground">{stripTags(g.text)}</p>
+          <p className="mt-1 text-[10px] text-muted-foreground/70">
+            {formatDateTime(g.createdAt)} · {g.variantCount} variants
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            onClick={togglePlay}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-400"
+            aria-label={playing ? "Pause" : "Play"}
+          >
+            {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+          </button>
+          <a
+            href={`/api/generations/${g.id}/audio?variant=${bestIndex}&download=1`}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-400"
+            aria-label="Download"
+            title="Download best variant"
+          >
+            <Download className="h-3.5 w-3.5" />
+          </a>
+          <button
+            onClick={() => {
+              if (confirm("Delete this generation? The audio will be removed permanently.")) {
+                generations.deleteGeneration.mutate(g.id);
+              }
+            }}
+            disabled={deleting}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-50"
+            aria-label="Delete generation"
+          >
+            {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+      </div>
+    </li>
   );
 }

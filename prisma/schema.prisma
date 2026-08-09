@@ -15,6 +15,7 @@ model User {
   fishApiKey String?
   createdAt DateTime @default(now())
   voices    Voice[]
+  generations Generation[]
 }
 
 model Voice {
@@ -25,9 +26,33 @@ model Voice {
   description String?
   state       String   @default("created")
   samplePath  String?
+  previewPath String?
   createdAt   DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generations Generation[]
 
   @@index([userId])
+}
+
+model Generation {
+  id              String   @id @default(uuid())
+  userId          String
+  voiceId         String
+  text            String
+  tagMode         Boolean  @default(true)
+  model           String
+  speed           Float    @default(1)
+  volume          Float    @default(0)
+  normalizeLoudness Boolean @default(true)
+  normalize       Boolean  @default(true)
+  variantPaths    String[] @default([])
+  selectedVariant Int?
+  createdAt       DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  voice Voice @relation(fields: [voiceId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([voiceId])
 }

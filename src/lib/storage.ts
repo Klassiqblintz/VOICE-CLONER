@@ -61,6 +61,35 @@ export async function getSampleUrl(path: string): Promise<string | null> {
   return data.signedUrl;
 }
 
+export async function getSignedUrlWithName(
+  path: string,
+  downloadName?: string
+): Promise<string | null> {
+  const { data, error } = await admin.storage
+    .from(BUCKET)
+    .createSignedUrl(path, 3600, downloadName ? { download: downloadName } : undefined);
+  if (error) return null;
+  return data.signedUrl;
+}
+
+export async function uploadGenerationFile(path: string, blob: Blob): Promise<void> {
+  await ensureBucket();
+  const buffer = Buffer.from(await blob.arrayBuffer());
+  const { error } = await admin.storage.from(BUCKET).upload(path, buffer, {
+    contentType: blob.type || "audio/mpeg",
+    upsert: false,
+  });
+  if (error) throw error;
+}
+
+export async function deleteFiles(paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const { error } = await admin.storage.from(BUCKET).remove(paths);
+  if (error) {
+    console.warn("Failed to remove files from storage:", error.message);
+  }
+}
+
 export async function deleteSample(path: string): Promise<void> {
   const { error } = await admin.storage.from(BUCKET).remove([path]);
   if (error) {

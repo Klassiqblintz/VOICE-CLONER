@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth, AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { deleteSample } from "@/lib/storage";
+import { deleteFiles } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -22,14 +22,18 @@ export async function DELETE(_req: Request, { params }: { params: Params }) {
 
   const voice = await prisma.voice.findFirst({
     where: { id, userId: user.id },
+    include: { generations: { select: { variantPaths: true } } },
   });
   if (!voice) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  if (voice.samplePath) {
-    await deleteSample(voice.samplePath);
-  }
+  const paths = [
+    ...(voice.samplePath ? [voice.samplePath] : []),
+    ...(voice.previewPath ? [voice.previewPath] : []),
+    ...voice.generations.flatMap((g) => g.variantPaths),
+  ];
+  await deleteFiles(paths);
 
   await prisma.voice.delete({ where: { id: voice.id } });
 
