@@ -88,7 +88,7 @@ export function StudioClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: payloadText,
-          reference_id: selectedVoice?.fishModelId,
+          reference_id: selectedVoice?.id,
           speed: studio.speed,
           volume: studio.volume,
           normalize_loudness: studio.normalizeLoudness,

@@ -52,7 +52,10 @@ export async function POST(req: Request) {
   }
 
   const voice = await prisma.voice.findFirst({
-    where: { id: parsed.data.reference_id, userId: user.id },
+    where: {
+      userId: user.id,
+      OR: [{ id: parsed.data.reference_id }, { fishModelId: parsed.data.reference_id }],
+    },
   });
   if (!voice) {
     return NextResponse.json({ error: "Voice not found" }, { status: 404 });
