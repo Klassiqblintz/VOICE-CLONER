@@ -68,7 +68,10 @@ export function CloneClient() {
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
       <div className="mb-8">
         <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-          <Sparkles className="h-7 w-7 text-purple-400" /> Instant Voice Cloning
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient">
+            <Sparkles className="h-5 w-5 text-white" />
+          </span>{" "}
+          Instant Voice Cloning
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Record or upload a clean 10 second to 2 minute sample of your voice. Fast-mode training
@@ -81,9 +84,9 @@ export function CloneClient() {
           <AudioRecorder onAudioReady={handleAudioReady} />
           <UploadZone onAudioReady={handleAudioReady} />
 
-          <div className="rounded-2xl border border-border bg-card p-5">
+          <div className="glass-card rounded-2xl p-5">
             <h3 className="mb-4 flex items-center gap-2 font-medium">
-              <Plus className="h-4 w-4 text-emerald-400" /> Clone Details
+              <Plus className="h-4 w-4 text-violet-300" /> Clone Details
             </h3>
             <div className="space-y-4">
               <div className="space-y-2">
@@ -129,9 +132,9 @@ export function CloneClient() {
           </div>
         </div>
 
-        <div className="min-h-[400px] rounded-2xl border border-border bg-card p-5">
+        <div className="glass-card min-h-[400px] rounded-2xl p-5">
           <h3 className="mb-4 flex items-center gap-2 font-medium">
-            <Sparkles className="h-4 w-4 text-purple-400" /> Your Voices
+            <Sparkles className="h-4 w-4 text-violet-300" /> Your Voices
             {voices && <span className="text-xs text-muted-foreground">({voices.length})</span>}
           </h3>
 

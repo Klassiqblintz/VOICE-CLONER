@@ -20,9 +20,9 @@ export function WaveformPlayer({ audioUrl, fileName }: { audioUrl: string; fileN
 
     const ws = WaveSurfer.create({
       container: containerRef.current,
-      waveColor: "rgba(139, 92, 246, 0.5)",
+      waveColor: "rgba(124, 58, 237, 0.45)",
       progressColor: "rgb(139, 92, 246)",
-      cursorColor: "rgba(16, 185, 129, 0.8)",
+      cursorColor: "rgba(217, 70, 239, 0.8)",
       cursorWidth: 2,
       barWidth: 3,
       barGap: 2,
@@ -66,13 +66,13 @@ export function WaveformPlayer({ audioUrl, fileName }: { audioUrl: string; fileN
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="glass-card rounded-2xl p-5">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <button
             onClick={togglePlay}
             disabled={!ready || error}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-purple-950/40 transition-all hover:bg-primary-hover disabled:opacity-50"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-gradient text-white shadow-lg shadow-violet-950/50 transition-all hover:opacity-90 disabled:opacity-50"
             aria-label={playing ? "Pause" : "Play"}
           >
             {playing ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
@@ -92,7 +92,7 @@ export function WaveformPlayer({ audioUrl, fileName }: { audioUrl: string; fileN
             a.click();
           }}
           disabled={!ready}
-          className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-sm font-medium text-emerald-400 transition-colors hover:bg-emerald-500/20 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-white/10 disabled:opacity-50"
         >
           <Download className="h-4 w-4" /> Download .mp3
         </button>

@@ -143,7 +143,10 @@ export function StudioClient() {
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
       <div className="mb-8">
         <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-          <Sparkles className="h-7 w-7 text-purple-400" /> Generation Studio
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient">
+            <Sparkles className="h-5 w-5 text-white" />
+          </span>{" "}
+          Generation Studio
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Fine-tune prosody, inject emotion tags, generate 3 variants, and pick your favorite.
@@ -167,9 +170,9 @@ export function StudioClient() {
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         {/* ---------- LEFT PANEL: Speech Controls ---------- */}
         <aside className="space-y-5">
-          <section className="rounded-2xl border border-border bg-card p-5">
+          <section className="glass-card rounded-2xl p-5">
             <h2 className="mb-4 flex items-center gap-2 font-semibold">
-              <Radio className="h-4 w-4 text-purple-400" /> Speech Controls
+              <Radio className="h-4 w-4 text-violet-300" /> Speech Controls
             </h2>
 
             <div className="space-y-2">
@@ -190,9 +193,9 @@ export function StudioClient() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-border bg-card p-5">
+          <section className="glass-card rounded-2xl p-5">
             <h2 className="mb-4 flex items-center gap-2 font-semibold">
-              <Wand2 className="h-4 w-4 text-emerald-400" /> Active Voice
+              <Wand2 className="h-4 w-4 text-fuchsia-300" /> Active Voice
             </h2>
             <Select
               value={studio.voiceId}
@@ -211,12 +214,12 @@ export function StudioClient() {
             {selectedVoice && (
               <p className="mt-2 break-all text-xs text-muted-foreground">
                 reference_id:{" "}
-                <span className="font-mono text-purple-400">{selectedVoice.fishModelId}</span>
+                <span className="font-mono text-violet-300">{selectedVoice.fishModelId}</span>
               </p>
             )}
           </section>
 
-          <section className="rounded-2xl border border-border bg-card p-5">
+          <section className="glass-card rounded-2xl p-5">
             <h2 className="mb-4 font-semibold">Audio Controls</h2>
 
             <div className="space-y-5">
@@ -281,7 +284,7 @@ export function StudioClient() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-purple-500/30 bg-purple-500/5 p-5">
+          <section className="rounded-2xl border border-violet-500/30 bg-violet-500/5 p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-semibold">Tag Compatible Mode</h2>
               <Switch checked={studio.tagMode} onCheckedChange={handleTagModeChange} />
@@ -298,13 +301,13 @@ export function StudioClient() {
 
         {/* ---------- RIGHT PANEL: Text Canvas / History ---------- */}
         <div className="space-y-5">
-          <div className="flex gap-1 rounded-xl border border-border bg-card p-1">
+          <div className="flex gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
             <button
               onClick={() => setTab("canvas")}
               className={cn(
                 "flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors",
                 tab === "canvas"
-                  ? "bg-muted text-foreground"
+                  ? "bg-white/10 text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -315,13 +318,13 @@ export function StudioClient() {
               className={cn(
                 "flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors",
                 tab === "history"
-                  ? "bg-muted text-foreground"
+                  ? "bg-white/10 text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
               <History className="h-4 w-4" /> Generation History
               {generations.data && generations.data.length > 0 && (
-                <span className="rounded-full bg-purple-500/20 px-2 py-0.5 text-[10px] text-purple-300">
+                <span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] text-violet-300">
                   {generations.data.length}
                 </span>
               )}
@@ -329,7 +332,7 @@ export function StudioClient() {
           </div>
 
           {tab === "canvas" && (
-            <section className="rounded-2xl border border-border bg-card p-5">
+            <section className="glass-card rounded-2xl p-5">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-semibold">Text Canvas</h2>
                 <span className="text-xs text-muted-foreground">{text.length} chars</span>
@@ -345,6 +348,7 @@ export function StudioClient() {
               <div className="mt-4 flex items-center gap-3">
                 <Button
                   size="lg"
+                  variant="brand"
                   className="flex-1"
                   onClick={generate}
                   disabled={!canGenerate}
@@ -359,7 +363,7 @@ export function StudioClient() {
                   disabled={!text.trim() || studio.status === "generating"}
                   title="Scan the text and insert emotion + pause tags automatically"
                 >
-                  <Sparkles className="h-4 w-4 text-purple-400" /> Auto-Tag
+                  <Sparkles className="h-4 w-4 text-violet-300" /> Auto-Tag
                 </Button>
                 <Button
                   variant="outline"
@@ -380,9 +384,9 @@ export function StudioClient() {
           )}
 
           {tab === "canvas" && studio.status === "generating" && (
-            <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-purple-500/30 bg-purple-500/5 text-center">
-              <Loader2 className="h-8 w-8 animate-spin text-purple-400" />
-              <p className="text-sm text-purple-300">
+            <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-violet-500/30 bg-violet-500/5 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-violet-300" />
+              <p className="text-sm text-violet-200">
                 Synthesizing 3 variants on the free model…
               </p>
             </div>
@@ -416,7 +420,7 @@ export function StudioClient() {
           )}
 
           {tab === "canvas" && !studio.generatedUrl && studio.status !== "generating" && (
-            <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-center">
+            <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/10 text-center">
               <Sparkles className="h-8 w-8 text-muted-foreground/40" />
               <p className="text-sm text-muted-foreground">
                 Your 3 generated variants will appear here as waveforms.
@@ -425,9 +429,9 @@ export function StudioClient() {
           )}
 
           {tab === "history" && (
-            <section className="rounded-2xl border border-border bg-card p-5">
+            <section className="glass-card rounded-2xl p-5">
               <h2 className="mb-4 flex items-center gap-2 font-semibold">
-                <History className="h-4 w-4 text-purple-400" /> Generation History
+                <History className="h-4 w-4 text-violet-300" /> Generation History
               </h2>
 
               {generations.isLoading && (
@@ -501,12 +505,12 @@ function HistoryItem({ generation: g }: { generation: Generation }) {
   const deleting = generations.deleteGeneration.isPending && generations.deleteGeneration.variables === g.id;
 
   return (
-    <li className="rounded-xl border border-border bg-muted/30 p-4">
+    <li className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <p className="truncate text-sm font-semibold">{g.voiceTitle}</p>
-            <span className="rounded-full border border-purple-500/30 bg-purple-500/10 px-2 py-0.5 text-[10px] text-purple-300">
+            <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-300">
               {g.model}
             </span>
             {g.selectedVariant !== null && (
@@ -523,14 +527,14 @@ function HistoryItem({ generation: g }: { generation: Generation }) {
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             onClick={togglePlay}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-400"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-muted-foreground transition-colors hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-violet-300"
             aria-label={playing ? "Pause" : "Play"}
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
           </button>
           <a
             href={`/api/generations/${g.id}/audio?variant=${bestIndex}&download=1`}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-400"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-muted-foreground transition-colors hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-violet-300"
             aria-label="Download"
             title="Download best variant"
           >
@@ -543,7 +547,7 @@ function HistoryItem({ generation: g }: { generation: Generation }) {
               }
             }}
             disabled={deleting}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-50"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-muted-foreground transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-50"
             aria-label="Delete generation"
           >
             {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}

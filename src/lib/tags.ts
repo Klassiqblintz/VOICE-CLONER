@@ -74,7 +74,7 @@ export const TAG_CATEGORIES: TagCategory[] = [
 export const EMOTION_TAGS: EmotionTag[] = TAG_CATEGORIES.flatMap((c) => c.tags);
 
 export const TAG_CATEGORY_COLORS: Record<string, string> = {
-  Emotions: "hover:border-purple-500/50 hover:bg-purple-500/10 hover:text-purple-300",
+  Emotions: "hover:border-violet-500/50 hover:bg-violet-500/10 hover:text-violet-300",
   Delivery: "hover:border-amber-500/50 hover:bg-amber-500/10 hover:text-amber-300",
   Effects: "hover:border-pink-500/50 hover:bg-pink-500/10 hover:text-pink-300",
   Pauses: "hover:border-zinc-400/50 hover:bg-zinc-500/10 hover:text-zinc-200",

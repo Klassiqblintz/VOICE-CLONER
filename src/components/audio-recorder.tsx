@@ -112,10 +112,10 @@ export function AudioRecorder({ onAudioReady }: { onAudioReady: (upload: Uploade
   const progress = Math.min((elapsed / MAX_SECONDS) * 100, 100);
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="glass-card rounded-2xl p-5">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="flex items-center gap-2 font-medium">
-          <AudioLines className="h-4 w-4 text-purple-400" /> Live Recorder
+          <AudioLines className="h-4 w-4 text-fuchsia-300" /> Live Recorder
         </h3>
         {recording && (
           <span className="inline-flex items-center gap-2 rounded-full bg-red-500/15 px-3 py-1 text-xs font-medium text-red-400">
@@ -126,9 +126,9 @@ export function AudioRecorder({ onAudioReady }: { onAudioReady: (upload: Uploade
       </div>
 
       {recording && (
-        <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-purple-500 to-red-500 transition-all duration-1000"
+            className="h-full rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-red-500 transition-all duration-1000"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -140,7 +140,7 @@ export function AudioRecorder({ onAudioReady }: { onAudioReady: (upload: Uploade
           <div className="flex gap-2">
             <button
               onClick={clearRecording}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-red-400"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 py-2 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-red-400"
             >
               <Trash2 className="h-4 w-4" /> Discard
             </button>
@@ -158,7 +158,7 @@ export function AudioRecorder({ onAudioReady }: { onAudioReady: (upload: Uploade
             "flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-medium transition-all",
             recording
               ? "border-red-500/40 bg-red-500/10 text-red-400 hover:bg-red-500/15"
-              : "border-dashed border-purple-500/40 bg-purple-500/5 text-purple-300 hover:bg-purple-500/10"
+              : "border-dashed border-fuchsia-500/40 bg-fuchsia-500/5 text-fuchsia-300 hover:bg-fuchsia-500/10"
           )}
         >
           {recording ? (

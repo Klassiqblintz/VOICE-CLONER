@@ -66,13 +66,15 @@ export function VoiceCard({
   }
 
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 transition-all hover:border-purple-500/40">
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-purple-600 via-fuchsia-500 to-emerald-500 opacity-0 transition-opacity group-hover:opacity-100" />
+    <div className="glass-card glass-card-hover group relative overflow-hidden rounded-2xl p-5">
+      <div className="absolute inset-x-0 top-0 h-1 bg-brand-gradient opacity-0 transition-opacity group-hover:opacity-100" />
 
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-purple-600/30 to-emerald-500/30">
-            <Mic className="h-5 w-5 text-purple-300" />
+          <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-gradient p-[2px]">
+            <span className="flex h-full w-full items-center justify-center rounded-full bg-[#0d0d11]">
+              <Mic className="h-5 w-5 text-violet-300" />
+            </span>
           </span>
           <div className="min-w-0">
             <h3 className="truncate font-semibold">{voice.title}</h3>
@@ -98,10 +100,10 @@ export function VoiceCard({
               : "Plays your cloned voice speaking a demo line"
           }
           className={cn(
-            "flex flex-1 items-center justify-center gap-2 rounded-lg border border-border py-2 text-sm font-medium transition-all",
+            "flex flex-1 items-center justify-center gap-2 rounded-full border border-white/10 py-2 text-sm font-medium transition-all",
             playing
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-              : "hover:bg-muted hover:text-foreground",
+              ? "border-violet-500/40 bg-violet-500/10 text-violet-200"
+              : "hover:bg-white/5 hover:text-foreground",
             (loadingSample || voice.state !== "trained") && "cursor-not-allowed opacity-50"
           )}
         >
@@ -110,7 +112,7 @@ export function VoiceCard({
           ) : playing ? (
             <Pause className="h-4 w-4" />
           ) : (
-            <Sparkles className="h-4 w-4 text-emerald-400" />
+            <Sparkles className="h-4 w-4 text-violet-300" />
           )}
           {loadingSample
             ? "Preparing clone demo…"
@@ -124,7 +126,7 @@ export function VoiceCard({
               onDelete(voice.id);
           }}
           disabled={deleting}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-muted-foreground transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
           aria-label="Delete voice"
         >
           {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}

@@ -34,14 +34,14 @@ export function Navbar({ userEmail }: { userEmail?: string }) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/8 bg-[#050506]/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-purple-600 to-emerald-500 shadow-lg shadow-purple-950/40">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-gradient shadow-lg shadow-violet-950/50">
               <AudioWaveform className="h-5 w-5 text-white" />
             </span>
             <span className="text-lg font-bold tracking-tight">
-              Klassiq<span className="bg-gradient-to-r from-purple-400 to-emerald-400 bg-clip-text text-transparent">-Klones</span>
+              Klassiq<span className="text-brand-gradient">-Klones</span>
             </span>
           </Link>
 
@@ -54,10 +54,10 @@ export function Navbar({ userEmail }: { userEmail?: string }) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
+                    "flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
                     active
-                      ? "bg-primary/15 text-primary"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      ? "bg-violet-500/15 text-violet-300"
+                      : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -70,14 +70,14 @@ export function Navbar({ userEmail }: { userEmail?: string }) {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSettingsOpen(true)}
-              className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex h-9 items-center gap-2 rounded-full border border-white/10 px-3 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
             >
               <Settings className="h-4 w-4" />
               <span className="hidden sm:inline">Settings</span>
             </button>
             <button
               onClick={handleSignOut}
-              className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-red-400"
+              className="flex h-9 items-center gap-2 rounded-full border border-white/10 px-3 text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-red-400"
             >
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Log out</span>
@@ -85,7 +85,7 @@ export function Navbar({ userEmail }: { userEmail?: string }) {
           </div>
         </div>
 
-        <nav className="flex items-center gap-1 border-t border-border px-4 py-2 md:hidden">
+        <nav className="flex items-center gap-1 border-t border-white/8 px-4 py-2 md:hidden">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -94,10 +94,10 @@ export function Navbar({ userEmail }: { userEmail?: string }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
+                  "flex flex-1 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-medium transition-colors",
                   active
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-violet-500/15 text-violet-300"
+                    : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
                 )}
               >
                 <Icon className="h-4 w-4" />

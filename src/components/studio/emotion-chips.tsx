@@ -26,7 +26,7 @@ export function EmotionTagChips({
                 disabled={disabled}
                 title={`Insert ${tag}`}
                 className={cn(
-                  "rounded-full border border-border bg-muted/50 px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors",
+                  "pill-chip px-3 py-1.5 font-mono text-xs text-muted-foreground",
                   !disabled && TAG_CATEGORY_COLORS[category.name],
                   "disabled:cursor-not-allowed disabled:opacity-40"
                 )}

@@ -39,7 +39,7 @@ function Dialog({ open, onOpenChange, title, description, children, className }:
       />
       <div
         className={cn(
-          "relative z-10 w-full max-w-lg animate-fade-up rounded-2xl border border-border bg-card p-6 shadow-2xl shadow-purple-950/20",
+          "glass-card relative z-10 w-full max-w-lg animate-fade-up rounded-2xl p-6 shadow-2xl shadow-black/50",
           className
         )}
       >
@@ -52,7 +52,7 @@ function Dialog({ open, onOpenChange, title, description, children, className }:
           </div>
           <button
             onClick={() => onOpenChange(false)}
-            className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
             aria-label="Close"
           >
             <X className="h-5 w-5" />

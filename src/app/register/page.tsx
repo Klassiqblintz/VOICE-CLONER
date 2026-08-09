@@ -11,18 +11,20 @@ const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE
 
 export default function RegisterPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
+    <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="pointer-events-none absolute -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-violet-600/20 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 -right-32 h-[320px] w-[420px] rounded-full bg-fuchsia-600/10 blur-3xl" />
+      <div className="relative w-full max-w-md">
         <Link href="/" className="mb-8 flex items-center justify-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-purple-600 to-emerald-500 shadow-lg shadow-purple-950/40">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient shadow-lg shadow-violet-950/50">
             <AudioWaveform className="h-5 w-5 text-white" />
           </span>
           <span className="text-xl font-bold tracking-tight">
-            Klassiq<span className="bg-gradient-to-r from-purple-400 to-emerald-400 bg-clip-text text-transparent">-Klones</span>
+            Klassiq<span className="text-brand-gradient">-Klones</span>
           </span>
         </Link>
 
-        <div className="rounded-2xl border border-border bg-card p-8 shadow-2xl shadow-black/30">
+        <div className="glass-card rounded-2xl p-8 shadow-2xl shadow-black/40">
           <h1 className="text-xl font-semibold">Create your account</h1>
           <p className="mb-6 mt-1 text-sm text-muted-foreground">Start cloning your voice today</p>
 

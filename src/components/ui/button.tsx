@@ -1,17 +1,18 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-type Variant = "default" | "secondary" | "outline" | "ghost" | "destructive" | "accent";
+type Variant = "default" | "secondary" | "outline" | "ghost" | "destructive" | "accent" | "brand";
 type Size = "sm" | "default" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
   default:
-    "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm shadow-purple-950/40",
-  secondary: "bg-muted text-foreground hover:bg-[#232a38]",
-  outline: "border border-border bg-transparent hover:bg-muted text-foreground",
-  ghost: "bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground",
+    "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm shadow-violet-950/40",
+  secondary: "bg-white/5 text-foreground hover:bg-white/10",
+  outline: "border border-white/10 bg-transparent hover:bg-white/5 text-foreground",
+  ghost: "bg-transparent hover:bg-white/5 text-muted-foreground hover:text-foreground",
   destructive: "bg-destructive text-white hover:bg-red-600",
   accent: "bg-accent text-accent-foreground hover:bg-emerald-500",
+  brand: "bg-brand-gradient text-white shadow-lg shadow-violet-950/50 hover:opacity-90",
 };
 
 const sizes: Record<Size, string> = {
@@ -34,7 +35,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ref={ref}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-200",
+        "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-200",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         "disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
         variants[variant],

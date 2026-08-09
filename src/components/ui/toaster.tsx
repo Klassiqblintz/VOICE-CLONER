@@ -13,7 +13,7 @@ const icons = {
 const styles = {
   success: "border-emerald-500/30 text-emerald-400",
   error: "border-red-500/30 text-red-400",
-  info: "border-purple-500/30 text-purple-400",
+  info: "border-violet-500/30 text-violet-400",
 };
 
 export function Toaster() {
@@ -27,7 +27,7 @@ export function Toaster() {
           <div
             key={t.id}
             className={cn(
-              "pointer-events-auto flex items-start gap-3 animate-fade-up rounded-xl border bg-card p-3 shadow-xl shadow-black/40",
+              "pointer-events-auto flex items-start gap-3 animate-fade-up rounded-xl border bg-[#0d0d11]/95 p-3 shadow-xl shadow-black/40",
               styles[t.type]
             )}
           >
