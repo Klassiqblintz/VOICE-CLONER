@@ -46,3 +46,16 @@ export async function requireUser(): Promise<AppUser> {
  * Legacy name kept so API routes can call `auth()` unchanged.
  */
 export { requireUser as auth };
+
+/**
+ * Returns the authenticated Supabase user or null (never throws).
+ * Use in public pages that want to show a logged-in variant.
+ */
+export async function getOptionalUser(): Promise<AppUser | null> {
+  try {
+    return await requireUser();
+  } catch (e) {
+    if (e instanceof AuthError) return null;
+    throw e;
+  }
+}

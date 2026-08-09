@@ -8,10 +8,10 @@ import {
   Tags,
   ArrowRight,
 } from "lucide-react";
-import { auth } from "@/lib/auth";
+import { getOptionalUser } from "@/lib/auth";
 
 export default async function HomePage() {
-  const session = await auth();
+  const session = await getOptionalUser();
 
   return (
     <div className="flex min-h-screen flex-col">
