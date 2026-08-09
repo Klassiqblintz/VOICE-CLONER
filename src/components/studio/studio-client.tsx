@@ -57,9 +57,17 @@ export function StudioClient() {
   }
 
   function handleAutoTag() {
+    if (!text.trim()) {
+      toast("Type something to auto-tag first", "info");
+      return;
+    }
     const result = autoTag(text);
     if (result.inserted === 0) {
-      toast("No new tags needed — text already looks tagged", "info");
+      if (/\[[^\]\n]*\]/.test(text)) {
+        toast("Text already looks tagged — no new tags to add", "info");
+      } else {
+        toast("No emotions detected in your text — insert tags from the chip library below", "info");
+      }
       return;
     }
     setText(result.text);

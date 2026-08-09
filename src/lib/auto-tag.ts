@@ -139,6 +139,9 @@ export function autoTag(input: string): AutoTagResult {
       if (tag && pIndex === paragraphs.length - 1 && sentences.length === 1 && s.length > 120) {
         tag = null;
       }
+      if (!tag && (s.includes(",") || s.includes(";"))) {
+        tag = "[pause]";
+      }
       if (!tag) return sentence;
 
       const leadingWs = sentence.slice(0, sentence.length - s.length);
