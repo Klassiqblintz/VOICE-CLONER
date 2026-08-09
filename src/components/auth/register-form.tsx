@@ -52,8 +52,8 @@ export function RegisterForm() {
   if (confirming) {
     return (
       <div className="space-y-4 py-2 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15">
-          <Mail className="h-6 w-6 text-emerald-400" />
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10">
+          <Mail className="h-6 w-6 text-emerald-600" />
         </div>
         <h2 className="text-lg font-semibold">Check your inbox</h2>
         <p className="text-sm text-muted-foreground">

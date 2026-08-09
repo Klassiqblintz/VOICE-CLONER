@@ -1,14 +1,5 @@
 import Link from "next/link";
-import {
-  AudioWaveform,
-  Mic,
-  Sparkles,
-  Wand2,
-  SlidersHorizontal,
-  Tags,
-  ArrowRight,
-  Heart,
-} from "lucide-react";
+import { AudioWaveform, Mic, Wand2, SlidersHorizontal, Tags, ArrowRight } from "lucide-react";
 import { getOptionalUser } from "@/lib/auth";
 
 export default async function HomePage() {
@@ -16,21 +7,19 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-white/8 bg-[#050506]/70 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-black/10 bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-gradient shadow-lg shadow-violet-950/50">
-              <AudioWaveform className="h-5 w-5 text-white" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-foreground">
+              <AudioWaveform className="h-5 w-5 text-background" />
             </span>
-            <span className="text-lg font-bold tracking-tight">
-              Klassiq<span className="text-brand-gradient">-Klones</span>
-            </span>
+            <span className="text-lg font-bold tracking-tight text-foreground">Klassiq-Klones</span>
           </div>
           <div className="flex items-center gap-2">
             {session ? (
               <Link
                 href="/dashboard"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-black transition-all hover:bg-white/90"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background transition-colors hover:opacity-90"
               >
                 Go to Dashboard <ArrowRight className="h-4 w-4" />
               </Link>
@@ -38,13 +27,13 @@ export default async function HomePage() {
               <>
                 <Link
                   href="/login"
-                  className="inline-flex h-10 items-center rounded-full border border-white/10 px-4 text-sm font-medium text-foreground transition-colors hover:bg-white/5"
+                  className="inline-flex h-10 items-center rounded-full border border-border bg-card px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   Log in
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex h-10 items-center rounded-full bg-white px-4 text-sm font-semibold text-black transition-all hover:bg-white/90"
+                  className="inline-flex h-10 items-center rounded-full bg-foreground px-4 text-sm font-semibold text-background transition-colors hover:opacity-90"
                 >
                   Get started
                 </Link>
@@ -55,38 +44,31 @@ export default async function HomePage() {
       </header>
 
       <main className="flex-1">
-        <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-40 left-1/2 h-[500px] w-[900px] -translate-x-1/2 rounded-full bg-violet-600/20 blur-3xl" />
-          <div className="pointer-events-none absolute top-40 right-0 h-[300px] w-[300px] rounded-full bg-fuchsia-600/15 blur-3xl" />
-          <div className="pointer-events-none absolute top-64 -left-20 h-[280px] w-[280px] rounded-full bg-rose-500/10 blur-3xl" />
-
-          <div className="relative mx-auto max-w-4xl px-4 pt-28 pb-20 text-center sm:px-6">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-violet-400/25 bg-violet-500/10 px-4 py-1.5 text-xs font-medium text-violet-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
-              Powered by Fish Audio s2.1-pro
-            </div>
-            <h1 className="text-5xl font-extrabold tracking-tight sm:text-7xl">
-              Your voice,{" "}
-              <span className="text-brand-gradient">cloned in seconds</span>
-            </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-              Record a 10-second sample, clone your voice instantly, and generate studio-quality
-              speech with emotion tags, prosody control, and waveform playback.
-            </p>
-            <div className="mt-10 flex items-center justify-center gap-4">
-              <Link
-                href={session ? "/clone" : "/register"}
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-base font-semibold text-black shadow-lg shadow-black/30 transition-all hover:bg-white/90"
-              >
-                <Mic className="h-5 w-5" /> Start cloning free
-              </Link>
-              <Link
-                href={session ? "/studio" : "/login"}
-                className="inline-flex h-12 items-center gap-2 rounded-full border border-white/10 px-7 text-base font-medium transition-colors hover:bg-white/5"
-              >
-                <Sparkles className="h-5 w-5" /> Open Studio
-              </Link>
-            </div>
+        <section className="mx-auto max-w-4xl px-4 pt-28 pb-20 text-center sm:px-6">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-muted px-4 py-1.5 text-xs font-medium text-muted-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-foreground" />
+            Powered by Fish Audio s2.1-pro
+          </div>
+          <h1 className="text-5xl font-extrabold tracking-tight text-foreground sm:text-7xl">
+            Your voice, cloned in seconds
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
+            Record a 10-second sample, clone your voice instantly, and generate studio-quality
+            speech with emotion tags, prosody control, and waveform playback.
+          </p>
+          <div className="mt-10 flex items-center justify-center gap-4">
+            <Link
+              href={session ? "/clone" : "/register"}
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background transition-colors hover:opacity-90"
+            >
+              <Mic className="h-5 w-5" /> Start cloning free
+            </Link>
+            <Link
+              href={session ? "/studio" : "/login"}
+              className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card px-7 text-base font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <SlidersHorizontal className="h-5 w-5" /> Open Studio
+            </Link>
           </div>
         </section>
 
@@ -99,7 +81,7 @@ export default async function HomePage() {
               ["s2.1-pro", "free model"],
             ].map(([value, label]) => (
               <div key={label} className="text-center">
-                <div className="text-2xl font-bold text-brand-gradient sm:text-3xl">{value}</div>
+                <div className="text-2xl font-bold text-foreground sm:text-3xl">{value}</div>
                 <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">
                   {label}
                 </div>
@@ -111,8 +93,8 @@ export default async function HomePage() {
         <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="glass-card glass-card-hover rounded-2xl p-6">
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-gradient">
-                <Wand2 className="h-5 w-5 text-white" />
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-foreground">
+                <Wand2 className="h-5 w-5 text-background" />
               </div>
               <h3 className="mb-2 font-semibold">Instant Voice Cloning</h3>
               <p className="text-sm text-muted-foreground">
@@ -121,8 +103,8 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="glass-card glass-card-hover rounded-2xl p-6">
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-gradient">
-                <SlidersHorizontal className="h-5 w-5 text-white" />
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-foreground">
+                <SlidersHorizontal className="h-5 w-5 text-background" />
               </div>
               <h3 className="mb-2 font-semibold">Studio-grade Controls</h3>
               <p className="text-sm text-muted-foreground">
@@ -131,8 +113,8 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="glass-card glass-card-hover rounded-2xl p-6">
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-gradient">
-                <Tags className="h-5 w-5 text-white" />
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-foreground">
+                <Tags className="h-5 w-5 text-background" />
               </div>
               <h3 className="mb-2 font-semibold">Emotion Tag Mode</h3>
               <p className="text-sm text-muted-foreground">
@@ -144,16 +126,14 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-white/8 bg-white/[0.02]">
+      <footer className="border-t border-black/10 bg-muted/40">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 py-12 sm:flex-row sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-gradient">
-              <AudioWaveform className="h-5 w-5 text-white" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-foreground">
+              <AudioWaveform className="h-5 w-5 text-background" />
             </span>
             <div>
-              <div className="text-sm font-bold">
-                Klassiq<span className="text-brand-gradient">-Klones</span>
-              </div>
+              <div className="text-sm font-bold text-foreground">Klassiq-Klones</div>
               <div className="text-xs text-muted-foreground">Voice cloning studio</div>
             </div>
           </div>
@@ -172,7 +152,6 @@ export default async function HomePage() {
             </Link>
           </nav>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Heart className="h-3.5 w-3.5 text-fuchsia-400" />
             Powered by Fish Audio s2.1-pro
           </div>
         </div>

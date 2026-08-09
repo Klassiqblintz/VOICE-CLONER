@@ -76,8 +76,8 @@ export function SettingsDialog({
       description={userEmail ?? ""}
     >
       <div className="space-y-5">
-        <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+        <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
           <p className="text-sm text-muted-foreground">
             Add your own <span className="font-medium text-foreground">Fish Audio API key</span> to
             use your account&apos;s credits. Leave empty and save to fall back to the app&apos;s shared key.
@@ -88,7 +88,7 @@ export function SettingsDialog({
 
         <div className="space-y-2">
           <Label htmlFor="fish-key" className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-violet-300" />
+            <KeyRound className="h-4 w-4 text-muted-foreground" />
             Fish Audio API Key
           </Label>
           <Input

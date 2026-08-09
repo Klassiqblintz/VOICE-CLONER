@@ -5,14 +5,13 @@ type Variant = "default" | "secondary" | "outline" | "ghost" | "destructive" | "
 type Size = "sm" | "default" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  default:
-    "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm shadow-violet-950/40",
-  secondary: "bg-white/5 text-foreground hover:bg-white/10",
-  outline: "border border-white/10 bg-transparent hover:bg-white/5 text-foreground",
-  ghost: "bg-transparent hover:bg-white/5 text-muted-foreground hover:text-foreground",
+  default: "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm",
+  secondary: "bg-muted text-foreground hover:bg-muted/80",
+  outline: "border border-border bg-card hover:bg-muted text-foreground",
+  ghost: "bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground",
   destructive: "bg-destructive text-white hover:bg-red-600",
   accent: "bg-accent text-accent-foreground hover:bg-emerald-500",
-  brand: "bg-brand-gradient text-white shadow-lg shadow-violet-950/50 hover:opacity-90",
+  brand: "bg-foreground text-background hover:opacity-90",
 };
 
 const sizes: Record<Size, string> = {

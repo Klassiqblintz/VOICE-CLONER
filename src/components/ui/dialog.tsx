@@ -33,13 +33,10 @@ function Dialog({ open, onOpenChange, title, description, children, className }:
       role="dialog"
       aria-modal="true"
     >
-      <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={() => onOpenChange(false)}
-      />
+      <div className="absolute inset-0 bg-black/40" onClick={() => onOpenChange(false)} />
       <div
         className={cn(
-          "glass-card relative z-10 w-full max-w-lg animate-fade-up rounded-2xl p-6 shadow-2xl shadow-black/50",
+          "glass-card relative z-10 w-full max-w-lg animate-fade-up rounded-2xl p-6 shadow-2xl shadow-black/20",
           className
         )}
       >
@@ -52,7 +49,7 @@ function Dialog({ open, onOpenChange, title, description, children, className }:
           </div>
           <button
             onClick={() => onOpenChange(false)}
-            className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
+            className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Close"
           >
             <X className="h-5 w-5" />

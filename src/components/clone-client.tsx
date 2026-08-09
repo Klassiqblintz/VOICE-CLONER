@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/store/toast";
 import { useVoices } from "@/hooks/use-voices";
 import type { UploadedSample } from "@/lib/client-storage";
-import { Loader2, Plus, Sparkles, MicOff } from "lucide-react";
+import { Loader2, Plus, Mic, MicOff } from "lucide-react";
 
 export function CloneClient() {
   const { data: voices, isLoading, isError, deleteVoice, invalidate } = useVoices();
@@ -68,8 +68,8 @@ export function CloneClient() {
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
       <div className="mb-8">
         <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient">
-            <Sparkles className="h-5 w-5 text-white" />
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground">
+            <Mic className="h-5 w-5 text-background" />
           </span>{" "}
           Instant Voice Cloning
         </h1>
@@ -86,7 +86,7 @@ export function CloneClient() {
 
           <div className="glass-card rounded-2xl p-5">
             <h3 className="mb-4 flex items-center gap-2 font-medium">
-              <Plus className="h-4 w-4 text-violet-300" /> Clone Details
+              <Plus className="h-4 w-4 text-muted-foreground" /> Clone Details
             </h3>
             <div className="space-y-4">
               <div className="space-y-2">
@@ -134,7 +134,7 @@ export function CloneClient() {
 
         <div className="glass-card min-h-[400px] rounded-2xl p-5">
           <h3 className="mb-4 flex items-center gap-2 font-medium">
-            <Sparkles className="h-4 w-4 text-violet-300" /> Your Voices
+            <Mic className="h-4 w-4 text-muted-foreground" /> Your Voices
             {voices && <span className="text-xs text-muted-foreground">({voices.length})</span>}
           </h3>
 
@@ -144,7 +144,7 @@ export function CloneClient() {
             </div>
           )}
           {isError && (
-            <p className="py-16 text-center text-sm text-red-400">Could not load your voices.</p>
+            <p className="py-16 text-center text-sm text-destructive">Could not load your voices.</p>
           )}
           {!isLoading && !isError && voices?.length === 0 && (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">

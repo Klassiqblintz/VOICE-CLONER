@@ -20,9 +20,9 @@ export function WaveformPlayer({ audioUrl, fileName }: { audioUrl: string; fileN
 
     const ws = WaveSurfer.create({
       container: containerRef.current,
-      waveColor: "rgba(124, 58, 237, 0.45)",
-      progressColor: "rgb(139, 92, 246)",
-      cursorColor: "rgba(217, 70, 239, 0.8)",
+      waveColor: "rgba(10, 10, 10, 0.18)",
+      progressColor: "rgb(10, 10, 10)",
+      cursorColor: "rgba(10, 10, 10, 0.6)",
       cursorWidth: 2,
       barWidth: 3,
       barGap: 2,
@@ -72,7 +72,7 @@ export function WaveformPlayer({ audioUrl, fileName }: { audioUrl: string; fileN
           <button
             onClick={togglePlay}
             disabled={!ready || error}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-gradient text-white shadow-lg shadow-violet-950/50 transition-all hover:opacity-90 disabled:opacity-50"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-foreground text-background transition-all hover:opacity-90 disabled:opacity-50"
             aria-label={playing ? "Pause" : "Play"}
           >
             {playing ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
@@ -92,7 +92,7 @@ export function WaveformPlayer({ audioUrl, fileName }: { audioUrl: string; fileN
             a.click();
           }}
           disabled={!ready}
-          className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-white/10 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
         >
           <Download className="h-4 w-4" /> Download .mp3
         </button>
@@ -105,7 +105,7 @@ export function WaveformPlayer({ audioUrl, fileName }: { audioUrl: string; fileN
           </div>
         )}
         {error && (
-          <div className="flex h-[88px] items-center justify-center text-sm text-red-400">
+          <div className="flex h-[88px] items-center justify-center text-sm text-destructive">
             Could not decode audio.
           </div>
         )}

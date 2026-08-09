@@ -14,8 +14,8 @@ export default function GlobalError({
     <html lang="en">
       <body className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="w-full max-w-md text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-500/15">
-            <TriangleAlert className="h-6 w-6 text-red-400" />
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+            <TriangleAlert className="h-6 w-6 text-destructive" />
           </div>
           <h1 className="text-xl font-semibold">Something went wrong</h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -27,13 +27,13 @@ export default function GlobalError({
           <div className="mt-6 flex items-center justify-center gap-3">
             <button
               onClick={reset}
-              className="inline-flex h-10 items-center rounded-full bg-brand-gradient px-4 text-sm font-medium text-white"
+              className="inline-flex h-10 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background hover:opacity-90"
             >
               Try again
             </button>
             <Link
               href="/"
-              className="inline-flex h-10 items-center rounded-full border border-white/10 px-4 text-sm font-medium"
+              className="inline-flex h-10 items-center rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted"
             >
               Go home
             </Link>

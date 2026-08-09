@@ -12,21 +12,15 @@ const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE
 export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-violet-600/20 blur-3xl" />
-        <div className="absolute bottom-0 -right-32 h-[320px] w-[420px] rounded-full bg-fuchsia-600/10 blur-3xl" />
-      </div>
       <div className="relative w-full max-w-md">
         <Link href="/" className="mb-8 flex items-center justify-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient shadow-lg shadow-violet-950/50">
-            <AudioWaveform className="h-5 w-5 text-white" />
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground">
+            <AudioWaveform className="h-5 w-5 text-background" />
           </span>
-          <span className="text-xl font-bold tracking-tight">
-            Klassiq<span className="text-brand-gradient">-Klones</span>
-          </span>
+          <span className="text-xl font-bold tracking-tight text-foreground">Klassiq-Klones</span>
         </Link>
 
-        <div className="glass-card rounded-2xl p-8 shadow-2xl shadow-black/40">
+        <div className="glass-card rounded-2xl p-8">
           <h1 className="text-xl font-semibold">Welcome back</h1>
           <p className="mb-6 mt-1 text-sm text-muted-foreground">Log in to your voice studio</p>
 
