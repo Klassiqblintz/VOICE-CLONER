@@ -177,7 +177,7 @@ export function StudioClient() {
 
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         {/* ---------- LEFT PANEL: Speech Controls ---------- */}
-        <aside className="space-y-5">
+        <aside className="min-w-0 space-y-5">
           <section className="glass-card rounded-2xl p-5">
             <h2 className="mb-4 flex items-center gap-2 font-semibold">
               <Radio className="h-4 w-4 text-violet-300" /> Speech Controls
@@ -308,7 +308,7 @@ export function StudioClient() {
         </aside>
 
         {/* ---------- RIGHT PANEL: Text Canvas / History ---------- */}
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <div className="flex gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
             <button
               onClick={() => setTab("canvas")}
@@ -353,11 +353,11 @@ export function StudioClient() {
                 className="min-h-[220px] text-base"
                 maxLength={5000}
               />
-              <div className="mt-4 flex items-center gap-3">
+              <div className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                 <Button
                   size="lg"
                   variant="brand"
-                  className="flex-1"
+                  className="w-full sm:flex-1"
                   onClick={generate}
                   disabled={!canGenerate}
                   loading={studio.status === "generating"}

@@ -13,7 +13,7 @@ export default async function DashboardPage() {
       <div className="mb-10">
 <h1 className="text-2xl font-bold sm:text-3xl">
           Welcome back{" "}
-          <span className="text-brand-gradient">
+          <span className="break-words text-brand-gradient">
             {user?.name ?? "Creator"}
           </span>
         </h1>

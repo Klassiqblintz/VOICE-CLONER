@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,black_40%,transparent_100%)]" />
         </div>
         <Providers>
-          <div className="relative z-10 flex flex-1 flex-col">{children}</div>
+          <div className="relative z-10 flex flex-1 flex-col overflow-x-clip">{children}</div>
           <Toaster />
         </Providers>
       </body>

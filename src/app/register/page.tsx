@@ -11,9 +11,11 @@ const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE
 
 export default function RegisterPage() {
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="pointer-events-none absolute -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-violet-600/20 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 -right-32 h-[320px] w-[420px] rounded-full bg-fuchsia-600/10 blur-3xl" />
+    <div className="flex min-h-screen items-center justify-center px-4 py-10">
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-violet-600/20 blur-3xl" />
+        <div className="absolute bottom-0 -right-32 h-[320px] w-[420px] rounded-full bg-fuchsia-600/10 blur-3xl" />
+      </div>
       <div className="relative w-full max-w-md">
         <Link href="/" className="mb-8 flex items-center justify-center gap-2.5">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient shadow-lg shadow-violet-950/50">
