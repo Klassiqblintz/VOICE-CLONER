@@ -473,36 +473,36 @@ export function StudioClient() {
 
 function HistoryItem({ generation: g }: { generation: Generation }) {
   const generations = useGenerations();
-  const [playing, setPlaying] = useState(false);
+  const [playingVariant, setPlayingVariant] = useState<number | null>(null);
   const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
 
-  const bestIndex = g.selectedVariant ?? 0;
-
   function stopPlayback() {
-    setPlaying(false);
+    setPlayingVariant(null);
     if (audioEl) {
       audioEl.pause();
       setAudioEl(null);
     }
   }
 
-  function togglePlay() {
-    if (playing) {
+  function togglePlay(index: number) {
+    if (playingVariant === index) {
       stopPlayback();
       return;
     }
-    const audio = new Audio(`/api/generations/${g.id}/audio?variant=${bestIndex}`);
+    stopPlayback();
+    const audio = new Audio(`/api/generations/${g.id}/audio?variant=${index}`);
     setAudioEl(audio);
-    audio.onended = () => setPlaying(false);
-    audio.onplay = () => setPlaying(true);
+    audio.onended = () => setPlayingVariant(null);
+    audio.onplay = () => setPlayingVariant(index);
     audio.onerror = () => {
-      setPlaying(false);
+      setPlayingVariant(null);
       toast("Could not play this generation", "error");
     };
     void audio.play();
   }
 
   const deleting = generations.deleteGeneration.isPending && generations.deleteGeneration.variables === g.id;
+  const variantRows = Array.from({ length: g.variantCount }, (_, i) => i);
 
   return (
     <li className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
@@ -526,21 +526,6 @@ function HistoryItem({ generation: g }: { generation: Generation }) {
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <button
-            onClick={togglePlay}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-muted-foreground transition-colors hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-violet-300"
-            aria-label={playing ? "Pause" : "Play"}
-          >
-            {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-          </button>
-          <a
-            href={`/api/generations/${g.id}/audio?variant=${bestIndex}&download=1`}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-muted-foreground transition-colors hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-violet-300"
-            aria-label="Download"
-            title="Download best variant"
-          >
-            <Download className="h-3.5 w-3.5" />
-          </a>
-          <button
             onClick={() => {
               if (confirm("Delete this generation? The audio will be removed permanently.")) {
                 generations.deleteGeneration.mutate(g.id);
@@ -554,6 +539,63 @@ function HistoryItem({ generation: g }: { generation: Generation }) {
           </button>
         </div>
       </div>
+
+      {variantRows.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {variantRows.map((i) => {
+            const isBest = g.selectedVariant === i;
+            const playing = playingVariant === i;
+            const selecting =
+              generations.selectVariant.isPending &&
+              generations.selectVariant.variables?.id === g.id &&
+              generations.selectVariant.variables?.variant === i;
+            return (
+              <div
+                key={i}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-full border px-2 py-1",
+                  isBest ? "border-emerald-500/40 bg-emerald-500/10" : "border-white/10 bg-white/[0.03]"
+                )}
+              >
+                <button
+                  onClick={() => togglePlay(i)}
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-violet-500/10 hover:text-violet-300"
+                  aria-label={playing ? `Pause variant ${i + 1}` : `Play variant ${i + 1}`}
+                >
+                  {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                </button>
+                <span className="text-xs font-medium">Variant {i + 1}</span>
+                <a
+                  href={`/api/generations/${g.id}/audio?variant=${i}&download=1`}
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-violet-500/10 hover:text-violet-300"
+                  aria-label={`Download variant ${i + 1}`}
+                  title={`Download variant ${i + 1}`}
+                >
+                  <Download className="h-3 w-3" />
+                </a>
+                <button
+                  onClick={() => generations.selectVariant.mutate({ id: g.id, variant: i })}
+                  disabled={isBest || selecting}
+                  className={cn(
+                    "flex h-6 w-6 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed",
+                    isBest
+                      ? "text-emerald-400"
+                      : "text-muted-foreground hover:bg-violet-500/10 hover:text-violet-300"
+                  )}
+                  aria-label={`Set variant ${i + 1} as best`}
+                  title={isBest ? "Your best variant" : "Set as best"}
+                >
+                  {selecting ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Star className={cn("h-3 w-3", isBest && "fill-current")} />
+                  )}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </li>
   );
 }
