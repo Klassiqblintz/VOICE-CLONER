@@ -112,7 +112,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: err.message }, { status: 401 });
     }
     if (err instanceof FishApiError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      const status = err.status >= 400 && err.status < 500 ? err.status : 502;
+      return NextResponse.json({ error: err.message }, { status });
     }
     const message = err instanceof Error ? err.message : "Voice cloning failed";
     return NextResponse.json({ error: message }, { status: 502 });

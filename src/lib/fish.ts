@@ -60,12 +60,19 @@ export async function createFishVoiceModel(opts: {
   // with a clear message and retry once so a transient busy window passes.
   let lastError: Error | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await fetch(`${FISH_BASE}/model`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${opts.apiKey}` },
-      body: form,
-      signal: AbortSignal.timeout(60_000),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${FISH_BASE}/model`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${opts.apiKey}` },
+        body: form,
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch {
+      // Fetch aborted — Fish never responded within 60s.
+      await new Promise((r) => setTimeout(r, 15_000));
+      continue;
+    }
 
     if (res.ok) return res.json();
     lastError = await fishError(res);
@@ -77,7 +84,13 @@ export async function createFishVoiceModel(opts: {
     throw lastError;
   }
 
-  throw lastError ?? new FishApiError("Voice creation failed", 500);
+  throw (
+    lastError ??
+    new FishApiError(
+      "Fish Audio is overloaded right now — cloning timed out. Wait a minute and try again.",
+      524
+    )
+  );
 }
 
 export async function generateSpeech(opts: { apiKey: string } & TTSOptions): Promise<Response> {
