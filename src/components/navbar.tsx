@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AudioWaveform, LayoutDashboard, Mic, Settings, SlidersHorizontal, LogOut } from "lucide-react";
+import { AudioWaveform, LayoutDashboard, Mic, Settings, SlidersHorizontal, Clapperboard, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { SettingsDialog } from "@/components/settings-dialog";
@@ -13,6 +13,14 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/clone", label: "Clone Voice", icon: Mic },
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
+  { href: "/lipsync", label: "Lipsync", icon: Clapperboard },
+];
+
+const mobileNavItems = [
+  { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/clone", label: "Clone", icon: Mic },
+  { href: "/studio", label: "Studio", icon: SlidersHorizontal },
+  { href: "/lipsync", label: "Lipsync", icon: Clapperboard },
 ];
 
 export function Navbar({ userEmail }: { userEmail?: string }) {
@@ -83,8 +91,8 @@ export function Navbar({ userEmail }: { userEmail?: string }) {
           </div>
         </div>
 
-        <nav className="flex items-center gap-1 border-t border-black/10 px-4 py-2 md:hidden">
-          {navItems.map((item) => {
+        <nav className="flex items-center gap-1 border-t border-black/10 px-3 py-2 md:hidden">
+          {mobileNavItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
             return (
@@ -92,13 +100,13 @@ export function Navbar({ userEmail }: { userEmail?: string }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-medium transition-colors",
+                  "flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5 py-2 text-[11px] font-medium transition-colors",
                   active
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-3.5 w-3.5 shrink-0" />
                 {item.label}
               </Link>
             );
