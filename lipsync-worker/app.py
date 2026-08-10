@@ -1,5 +1,8 @@
+import os
 import shutil
 import subprocess
+import sys
+import tempfile
 import threading
 import time
 import uuid
@@ -8,9 +11,19 @@ from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
-WAV2LIP = Path("/wav2lip")
+IS_WINDOWS = os.name == "nt"
+
+WAV2LIP = Path(os.environ.get("WAV2LIP_DIR", r"C:\wav2lip" if IS_WINDOWS else "/wav2lip"))
+WAV2LIP_REPO = "https://github.com/Rudrabha/Wav2Lip.git"
+WAV2LIP_COMMIT = "bac9a81e63ecc153202353372e5724b83d9e6322"
 CHECKPOINT = WAV2LIP / "checkpoints" / "wav2lip_gan.pth"
-JOBS_DIR = Path("/tmp/lipsync-jobs")
+S3FD = WAV2LIP / "face_detection" / "detection" / "sfd" / "s3fd.pth"
+WEIGHT_URLS = [
+    ("https://huggingface.co/tensorbanana/wav2lip/resolve/main/wav2lip_gan.pth", CHECKPOINT),
+    ("https://huggingface.co/rippertnt/wav2lip/resolve/main/s3fd.pth", S3FD),
+]
+
+JOBS_DIR = Path(os.environ.get("JOBS_DIR", str(Path(tempfile.gettempdir()) / "lipsync-jobs")))
 MAX_RESULTS = 15
 MAX_QUEUE = 8
 ACCEPTED_VIDEO = {"video/mp4", "video/quicktime", "video/webm", "video/x-matroska"}
@@ -21,6 +34,39 @@ JOBS_LOCK = threading.Lock()
 INFERENCE_LOCK = threading.Lock()
 
 app = FastAPI(title="Wav2Lip Worker")
+
+
+def _run(cmd, **kwargs) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, **kwargs)
+
+
+def _download(url: str, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if shutil.which("curl"):
+        res = _run(["curl", "-L", "--fail", "--silent", "--show-error", "-o", str(dest), url], timeout=3600)
+    else:
+        res = _run(["wget", "-q", "-O", str(dest), url], timeout=3600)
+    if res.returncode != 0:
+        raise RuntimeError(
+            f"download failed: {url} -> {res.stderr.decode(errors='ignore')[-500:]}"
+        )
+
+
+def ensure_environment() -> None:
+    if not (WAV2LIP / "inference.py").exists():
+        WAV2LIP.mkdir(parents=True, exist_ok=True)
+        res = _run(["git", "clone", "--depth", "1", WAV2LIP_REPO, str(WAV2LIP)], timeout=1800)
+        if res.returncode != 0:
+            raise RuntimeError(f"git clone failed: {res.stderr.decode(errors='ignore')[-500:]}")
+        res = _run(["git", "-C", str(WAV2LIP), "checkout", WAV2LIP_COMMIT], timeout=300)
+        if res.returncode != 0:
+            raise RuntimeError(f"git checkout failed: {res.stderr.decode(errors='ignore')[-500:]}")
+    for url, dest in WEIGHT_URLS:
+        if not dest.exists():
+            print(f"downloading weights: {dest.name} ...", flush=True)
+            _download(url, dest)
+    if not shutil.which("ffmpeg"):
+        raise RuntimeError("ffmpeg was not found on PATH; install it (winget install ffmpeg) and retry")
 
 
 def _set_status(job_id: str, **fields) -> None:
@@ -56,7 +102,7 @@ def _run_job(job_id: str, video_path: Path, audio_path: Path) -> None:
             out_path = JOBS_DIR / job_id / "out" / "result.mp4"
             result = subprocess.run(
                 [
-                    "python",
+                    sys.executable,
                     str(WAV2LIP / "inference.py"),
                     "--checkpoint_path",
                     str(CHECKPOINT),
@@ -91,7 +137,12 @@ def _run_job(job_id: str, video_path: Path, audio_path: Path) -> None:
 
 @app.get("/")
 async def health() -> dict:
-    return {"status": "ok", "checkpoint_ready": CHECKPOINT.exists()}
+    return {
+        "status": "ok",
+        "checkpoint_ready": CHECKPOINT.exists(),
+        "face_detector_ready": S3FD.exists(),
+        "wav2lip_dir": str(WAV2LIP),
+    }
 
 
 @app.post("/jobs")
@@ -148,3 +199,14 @@ async def result_file(token: str) -> FileResponse:
     if not path.exists():
         raise HTTPException(404, "Result has expired")
     return FileResponse(path, media_type="video/mp4", filename="lipsynced.mp4")
+
+
+if __name__ == "__main__":
+    ensure_environment()
+    import uvicorn
+
+    uvicorn.run(
+        app,
+        host=os.environ.get("WORKER_HOST", "127.0.0.1"),
+        port=int(os.environ.get("WORKER_PORT", "7860")),
+    )

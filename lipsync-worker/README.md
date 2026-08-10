@@ -1,10 +1,9 @@
-# Wav2Lip Worker Space
+# Wav2Lip Worker
 
 Free CPU worker that re-syncs the lips of a face video to a given audio track, using the
-official [Wav2Lip](https://github.com/Rudrabha/Wav2Lip) (MIT) model on a Hugging Face
-[Space](https://huggingface.co/docs/hub/spaces-overview).
+official [Wav2Lip](https://github.com/Rudrabha/Wav2Lip) (MIT) model.
 
-The Klassiq-Klones server (`src/lib/lipsync.ts`) talks to this Space over three endpoints:
+The Klassiq-Klones server (`src/lib/lipsync.ts`) talks to this worker over three endpoints:
 
 | Endpoint | Purpose |
 |---|---|
@@ -12,41 +11,64 @@ The Klassiq-Klones server (`src/lib/lipsync.ts`) talks to this Space over three 
 | `GET /job/{job_id}` | `{ status: queued\|running\|done\|error, error?, result_url? }` |
 | `GET /result/{job_id}.mp4` | Download the lipsynced video |
 
-## Deploy
+## Run locally (free, recommended)
 
-1. Go to <https://huggingface.co/new-space> and create a Space:
-   - Name: `wav2lip-worker`
-   - SDK: **Docker**
-   - Hardware: **CPU small** (free)
-   - License: MIT
-   - Visibility: Public (the server fetches without auth)
-2. Upload the files from this folder (`space.yaml`, `Dockerfile`, `requirements.txt`, `app.py`) —
-   or push them with git.
-3. Wait for the build to finish (pulls the Wav2Lip repo + ~500 MB of weights, a few minutes).
-   The Space URL becomes `https://<username>-wav2lip-worker.hf.space`.
-4. On the Vercel app set:
-   ```
-   LIPSYNC_SPACE_URL=https://<username>-wav2lip-worker.hf.space
-   ```
-   (locally: `LIPSYNC_SPACE_URL=...` in `.env.local`)
+Requires Python 3.9+ and ffmpeg on PATH (`winget install ffmpeg` if missing). No GPU needed.
+
+```powershell
+.\run-local.ps1
+```
+
+That creates a `.venv`, installs CPU-only torch + deps, and starts the worker on
+`http://localhost:7860`. First run clones the pinned Wav2Lip repo and downloads ~500MB of
+weights into `C:\wav2lip` (override with the `WAV2LIP_DIR` env var); later starts are fast.
+
+Then point the app at it. In `.env.local` (local dev):
+
+```
+LIPSYNC_SPACE_URL=http://localhost:7860
+```
+
+Restart the dev server afterwards.
+
+### Exposing it to Vercel (production)
+
+Vercel can't reach your localhost, so expose the worker with a free Cloudflare quick tunnel:
+
+```powershell
+winget install Cloudflare.cloudflared
+cloudflared tunnel --url http://localhost:7860
+```
+
+Set `LIPSYNC_SPACE_URL` to the `https://<random>.trycloudflare.com` URL it prints (Vercel
+Settings → Environment Variables, then redeploy). Notes:
+
+- Your PC must be running for the feature to work.
+- Quick tunnels get a new URL on every restart; for a stable URL use a named tunnel with
+  your own domain (`cloudflared tunnel login` + `cloudflared tunnel route dns`), or
+  `ngrok http 7860` for another free option.
+- Free tunnels are fine for a personal project, not for public scale.
+
+## Host on Hugging Face (paid)
+
+As of July 2026 Hugging Face requires a PRO subscription (~$9/mo) to create any compute
+Space (Gradio or Docker SDK). If you're on PRO, create a Space with SDK **Docker**,
+upload `space.yaml`, `Dockerfile`, `requirements.txt`, `app.py`, set the Space URL as
+`LIPSYNC_SPACE_URL`, and skip the local setup above. The `Dockerfile` builds the same
+worker with weights pre-downloaded.
+
+## Config
+
+| Env var | Default | Meaning |
+|---|---|---|
+| `WAV2LIP_DIR` | `C:\wav2lip` (win) / `/wav2lip` | Where the repo + weights live |
+| `WORKER_HOST` | `127.0.0.1` | Bind address |
+| `WORKER_PORT` | `7860` | HTTP port |
+| `JOBS_DIR` | temp dir | Where job files are staged |
 
 ## Notes
 
-- Free Spaces sleep after inactivity. The first request after a nap wakes the Space and can take
-  ~30–60s — the server allows 180s for enqueueing and simply retries the status poll, so the
-  user-visible behaviour is a slightly slower first job.
-- Jobs run one at a time on a single CPU core; short videos take ~1–3 min.
-- No audio or video is stored permanently — inputs are deleted after inference and only the last
-  15 results are kept on disk. Use a private Space if you prefer not to use the shared free infra.
-- Weights are fetched from public mirrors (`tensorbanana/wav2lip`, `rippertnt/wav2lip`); the
-  Wav2Lip repo is pinned to commit `bac9a81e63ecc153202353372e5724b83d9e6322`.
-
-## Local test
-
-```bash
-curl -X POST https://<username>-wav2lip-worker.hf.space/jobs \
-  -F "video=@face.mp4" -F "audio=@speech.mp3"
-# -> {"job_id":"..."}
-curl https://<username>-wav2lip-worker.hf.space/job/<job_id>
-# -> {"status":"done","result_url":"/result/<job_id>.mp4",...}
-```
+- Jobs run one at a time; short videos take ~1–3 min on CPU.
+- Inputs are deleted after inference; only the last 15 results are kept on disk.
+- The Wav2Lip repo is pinned to commit `bac9a81e63ecc153202353372e5724b83d9e6322`;
+  weights come from public mirrors (`tensorbanana/wav2lip`, `rippertnt/wav2lip`).
