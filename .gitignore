@@ -52,8 +52,12 @@ next-env.d.ts
 
 dev.log
 dev.err.log
+lipsync-worker/tunnel.log
+lipsync-worker/tunnel.log.err
 
 # decompiled reference material (kept local only, not part of the app)
 /apk file/
 
 
+.vercel
+.env*

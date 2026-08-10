@@ -1,0 +1,10 @@
+# Decompiled APK reference material - local only
+apk file/
+
+# local-only
+samples/
+dev.log
+dev.err.log
+.venv/
+lipsync-worker/.venv/
+lipsync-worker/temp/
