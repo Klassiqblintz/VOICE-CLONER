@@ -55,18 +55,29 @@ export async function createFishVoiceModel(opts: {
   form.append("enhance_audio_quality", "true");
   form.append("voices", opts.audioFile);
 
-  const res = await fetch(`${FISH_BASE}/model`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${opts.apiKey}` },
-    body: form,
-    signal: AbortSignal.timeout(180_000),
-  });
+  // Fish's /model endpoint can hang for minutes while overloaded; the
+  // Cloudflare edge in front of it gives up at ~100s (HTTP 524). Fail fast
+  // with a clear message and retry once so a transient busy window passes.
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(`${FISH_BASE}/model`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${opts.apiKey}` },
+      body: form,
+      signal: AbortSignal.timeout(60_000),
+    });
 
-  if (!res.ok) {
-    throw await fishError(res);
+    if (res.ok) return res.json();
+    lastError = await fishError(res);
+
+    if (lastError instanceof FishApiError && (lastError.status === 429 || lastError.status === 524)) {
+      await new Promise((r) => setTimeout(r, 15_000));
+      continue;
+    }
+    throw lastError;
   }
 
-  return res.json();
+  throw lastError ?? new FishApiError("Voice creation failed", 500);
 }
 
 export async function generateSpeech(opts: { apiKey: string } & TTSOptions): Promise<Response> {
@@ -102,13 +113,25 @@ export async function generateSpeech(opts: { apiKey: string } & TTSOptions): Pro
 }
 
 async function fishError(res: Response): Promise<Error> {
+  if (res.status === 524) {
+    return new FishApiError(
+      "Fish Audio is overloaded right now — cloning timed out. Wait a minute and try again.",
+      524
+    );
+  }
+  if (res.status === 429) {
+    return new FishApiError(
+      "Fish Audio rate limit reached — another clone may still be training on this key. Wait a minute and try again.",
+      429
+    );
+  }
   let detail = `Fish Audio API error (${res.status})`;
   try {
     const json = await res.json();
     if (json.message) detail = json.message;
     else if (json.error) detail = typeof json.error === "string" ? json.error : JSON.stringify(json.error);
   } catch {
-    /* keep default */
+    detail = `Fish Audio API error (${res.status}) — Fish Audio may be temporarily unavailable`;
   }
   if (res.status === 401 || res.status === 403) {
     return new FishAuthError(detail);
