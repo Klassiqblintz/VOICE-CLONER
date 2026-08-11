@@ -74,13 +74,13 @@ export function AudioLabClient() {
     setError("");
   }
 
-  async function decodeAudio(arrayBuffer: ArrayBuffer, name: string) {
+  async function decodeAudio(arrayBuffer: ArrayBuffer, name: string, mime: string) {
     setDecoding(true);
     try {
       const ctx = new AudioContext();
       const decoded = await ctx.decodeAudioData(arrayBuffer);
       await ctx.close();
-      const blob = new Blob([arrayBuffer]);
+      const blob = new Blob([arrayBuffer], { type: mime || "audio/mpeg" });
       replaceSource({
         name,
         url: rememberUrl(URL.createObjectURL(blob)),
@@ -99,7 +99,7 @@ export function AudioLabClient() {
     e.target.value = "";
     if (!file) return;
     try {
-      await decodeAudio(await file.arrayBuffer(), file.name);
+      await decodeAudio(await file.arrayBuffer(), file.name, file.type || "audio/mpeg");
     } catch {
       toast("Could not read that file", "error");
     }
@@ -109,9 +109,11 @@ export function AudioLabClient() {
     try {
       const res = await fetch(`/api/generations/${g.id}/audio?variant=${variant}`);
       if (!res.ok) throw new Error("fetch failed");
+      const blob = await res.blob();
       await decodeAudio(
-        await (await res.blob()).arrayBuffer(),
-        `${g.voiceTitle} — variant ${variant + 1}.mp3`
+        await blob.arrayBuffer(),
+        `${g.voiceTitle} — variant ${variant + 1}.mp3`,
+        blob.type || "audio/mpeg"
       );
     } catch {
       toast("Could not load that generation", "error");
