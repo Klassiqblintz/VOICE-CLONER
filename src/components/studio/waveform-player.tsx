@@ -4,7 +4,17 @@ import { useRef, useEffect, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
 import { Pause, Play, Download, Loader2 } from "lucide-react";
 
-export function WaveformPlayer({ audioUrl, fileName }: { audioUrl: string; fileName: string }) {
+export function WaveformPlayer({
+  audioUrl,
+  fileName,
+  label = "Generated audio",
+  downloadLabel = "Download .mp3",
+}: {
+  audioUrl: string;
+  fileName: string;
+  label?: string;
+  downloadLabel?: string;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const wavesurferRef = useRef<WaveSurfer | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -78,7 +88,7 @@ export function WaveformPlayer({ audioUrl, fileName }: { audioUrl: string; fileN
             {playing ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
           </button>
           <div className="text-xs text-muted-foreground">
-            <p className="font-semibold text-foreground">Generated audio</p>
+            <p className="font-semibold text-foreground">{label}</p>
             <p>
               {format(currentTime)} / {format(duration)}
             </p>
@@ -94,7 +104,7 @@ export function WaveformPlayer({ audioUrl, fileName }: { audioUrl: string; fileN
           disabled={!ready}
           className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
         >
-          <Download className="h-4 w-4" /> Download .mp3
+          <Download className="h-4 w-4" /> {downloadLabel}
         </button>
       </div>
 

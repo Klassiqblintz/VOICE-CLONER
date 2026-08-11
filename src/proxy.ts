@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PROTECTED = ["/dashboard", "/clone", "/studio", "/lipsync"];
+const PROTECTED = ["/dashboard", "/clone", "/studio", "/visualizer", "/audio-lab"];
 const AUTH_PAGES = ["/login", "/register"];
 
 export async function proxy(request: NextRequest) {
@@ -51,5 +51,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/clone/:path*", "/studio/:path*", "/lipsync/:path*", "/login", "/register"],
+  matcher: ["/dashboard/:path*", "/clone/:path*", "/studio/:path*", "/visualizer/:path*", "/audio-lab/:path*", "/login", "/register"],
 };

@@ -1,9 +1,0 @@
-fastapi
-uvicorn
-python-multipart
-opencv-python-headless
-numpy==1.26.4
-numba==0.58.1
-librosa==0.9.2
-tqdm
-setuptools<81

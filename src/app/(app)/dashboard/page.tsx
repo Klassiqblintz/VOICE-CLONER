@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Mic, SlidersHorizontal, Clapperboard, ArrowRight } from "lucide-react";
+import { Mic, SlidersHorizontal, ArrowRight } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { DashboardStats } from "@/components/dashboard-stats";
 
@@ -48,21 +48,6 @@ export default async function DashboardPage() {
           </p>
           <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-foreground">
             Open studio <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </span>
-        </a>
-        <a
-          href="/lipsync"
-          className="group glass-card glass-card-hover rounded-2xl p-6"
-        >
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-foreground">
-            <Clapperboard className="h-6 w-6 text-background" />
-          </div>
-          <h2 className="text-lg font-semibold">Lip Sync Studio</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Re-sync the mouth of any face video to speak your cloned voice.
-          </p>
-          <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-foreground">
-            Sync a video <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </span>
         </a>
       </div>

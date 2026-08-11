@@ -16,7 +16,6 @@ model User {
   createdAt DateTime @default(now())
   voices    Voice[]
   generations Generation[]
-  lipsyncVideos LipsyncVideo[]
 }
 
 model Voice {
@@ -32,7 +31,6 @@ model Voice {
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   generations Generation[]
-  lipsyncVideos LipsyncVideo[]
 
   @@index([userId])
 }
@@ -51,27 +49,6 @@ model Generation {
   variantPaths    String[] @default([])
   selectedVariant Int?
   createdAt       DateTime @default(now())
-
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  voice Voice @relation(fields: [voiceId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([voiceId])
-}
-
-model LipsyncVideo {
-  id             String    @id @default(uuid())
-  userId         String
-  voiceId        String
-  text           String
-  sourceVideoPath String
-  audioPath      String?
-  videoPath      String?
-  spaceJobId     String?
-  status         String    @default("processing")
-  error          String?
-  createdAt      DateTime  @default(now())
-  finishedAt     DateTime?
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   voice Voice @relation(fields: [voiceId], references: [id], onDelete: Cascade)

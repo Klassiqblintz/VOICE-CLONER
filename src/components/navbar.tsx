@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AudioWaveform, LayoutDashboard, Mic, Settings, SlidersHorizontal, Clapperboard, LogOut } from "lucide-react";
+import { AudioWaveform, LayoutDashboard, Mic, Settings, SlidersHorizontal, AudioLines, Scissors, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { SettingsDialog } from "@/components/settings-dialog";
@@ -13,14 +13,16 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/clone", label: "Clone Voice", icon: Mic },
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
-  { href: "/lipsync", label: "Lipsync", icon: Clapperboard },
+  { href: "/visualizer", label: "Visualizer", icon: AudioLines },
+  { href: "/audio-lab", label: "Audio Lab", icon: Scissors },
 ];
 
 const mobileNavItems = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/clone", label: "Clone", icon: Mic },
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
-  { href: "/lipsync", label: "Lipsync", icon: Clapperboard },
+  { href: "/visualizer", label: "Visualizer", icon: AudioLines },
+  { href: "/audio-lab", label: "Audio Lab", icon: Scissors },
 ];
 
 export function Navbar({ userEmail }: { userEmail?: string }) {

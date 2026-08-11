@@ -41,7 +41,7 @@ export async function convertToWavFile(blob: Blob, fileName = "recording.wav"): 
   }
 }
 
-function audioBufferToWav(buffer: AudioBuffer): ArrayBuffer {
+export function audioBufferToWav(buffer: AudioBuffer): ArrayBuffer {
   const numChannels = Math.min(2, buffer.numberOfChannels);
   const sampleRate = buffer.sampleRate;
   const numFrames = buffer.length;
