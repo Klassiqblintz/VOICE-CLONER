@@ -2,8 +2,9 @@ import { ONNXHTDemucs } from "./demucs/onnx-htdemucs";
 import { separateTracks } from "./demucs/apply";
 import { getOrt } from "./demucs/ort-loader";
 
-export const MODEL_URL =
-  "https://raw.githubusercontent.com/bakkot/demucs-js/main/htdemucs.onnx";
+export const MODEL_URLS = [
+  "https://media.githubusercontent.com/media/bakkot/demucs-js/main/htdemucs.onnx",
+];
 export const MODEL_MB = 166;
 
 export interface Stem {
@@ -29,28 +30,39 @@ async function downloadModelWeights(
     onProgress?.(1);
     return weightsCache;
   }
-  const res = await fetch(MODEL_URL);
-  if (!res.ok || !res.body) throw new Error("Could not download the AI model");
-  const total = Number(res.headers.get("Content-Length")) || 0;
-  const reader = res.body.getReader();
-  const parts: Uint8Array[] = [];
-  let received = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    received += value.byteLength;
-    if (total) onProgress?.(received / total);
+  let lastError: string | null = null;
+  for (const url of MODEL_URLS) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok || !res.body) {
+        lastError = `HTTP ${res.status}`;
+        continue;
+      }
+      const total = Number(res.headers.get("Content-Length")) || 0;
+      const reader = res.body.getReader();
+      const parts: Uint8Array[] = [];
+      let received = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        received += value.byteLength;
+        if (total) onProgress?.(received / total);
+      }
+      const data = new Uint8Array(received);
+      let offset = 0;
+      for (const part of parts) {
+        data.set(part, offset);
+        offset += part.byteLength;
+      }
+      weightsCache = data.buffer;
+      onProgress?.(1);
+      return weightsCache;
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+    }
   }
-  const data = new Uint8Array(received);
-  let offset = 0;
-  for (const part of parts) {
-    data.set(part, offset);
-    offset += part.byteLength;
-  }
-  weightsCache = data.buffer;
-  onProgress?.(1);
-  return weightsCache;
+  throw new Error(`Could not download the AI model (${lastError ?? "unknown error"})`);
 }
 
 let modelPromise: Promise<ONNXHTDemucs> | null = null;

@@ -41,6 +41,70 @@ export async function convertToWavFile(blob: Blob, fileName = "recording.wav"): 
   }
 }
 
+export function sniffAudioFormat(arrayBuffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(arrayBuffer.slice(0, 64));
+  if (bytes.length < 12) return "too small to identify";
+  const head = String.fromCharCode(...bytes.subarray(0, 12));
+  if (head.startsWith("RIFF") && head.slice(8, 12) === "WAVE") return "a WAV file";
+  if (head.startsWith("OggS")) return "an Ogg/Opus file";
+  if (head.startsWith("fLaC")) return "a FLAC file";
+  if (head.slice(4, 8) === "ftyp") return "an M4A/MP4 file";
+  if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return "an MP3 file (ID3 tag)";
+  if (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return "an MP3 file";
+  if (bytes[0] === 0x30 && bytes[1] === 0x26 && bytes[2] === 0xb2 && bytes[3] === 0x75) return "a WMA file";
+  if (head.startsWith("FORM") && head.slice(8, 12) === "AIFF") return "an AIFF file";
+  return "an unknown format";
+}
+
+export async function decodeAudioBuffer(
+  arrayBuffer: ArrayBuffer,
+  mime: string
+): Promise<AudioBuffer> {
+  const ctx = new AudioContext();
+  try {
+    return await ctx.decodeAudioData(arrayBuffer);
+  } catch {
+    return decodeWithMediaElement(arrayBuffer, mime);
+  } finally {
+    void ctx.close().catch(() => {});
+  }
+}
+
+async function decodeWithMediaElement(arrayBuffer: ArrayBuffer, mime: string): Promise<AudioBuffer> {
+  const url = URL.createObjectURL(new Blob([arrayBuffer], { type: mime || "audio/mpeg" }));
+  const audio = new Audio();
+  await new Promise<void>((resolve, reject) => {
+    audio.onloadedmetadata = () => resolve();
+    audio.onerror = () => reject(new Error("Media element could not read the file"));
+    audio.src = url;
+  });
+  const sampleRate = 44100;
+  const offline = new OfflineAudioContext(
+    2,
+    Math.max(1, Math.ceil(audio.duration * sampleRate)),
+    sampleRate
+  );
+  const live = new AudioContext({ sampleRate });
+  try {
+    const dest = live.createMediaStreamDestination();
+    live.createMediaElementSource(audio).connect(dest);
+    const source = (offline as unknown as {
+      createMediaStreamSource(stream: MediaStream): AudioNode;
+    }).createMediaStreamSource(dest.stream);
+    source.connect(offline.destination);
+    audio.currentTime = 0;
+    audio.muted = true;
+    await audio.play();
+    const rendered = await offline.startRendering();
+    audio.pause();
+    return rendered;
+  } finally {
+    audio.src = "";
+    URL.revokeObjectURL(url);
+    void live.close().catch(() => {});
+  }
+}
+
 export function audioBufferToWav(buffer: AudioBuffer): ArrayBuffer {
   const numChannels = Math.min(2, buffer.numberOfChannels);
   const sampleRate = buffer.sampleRate;

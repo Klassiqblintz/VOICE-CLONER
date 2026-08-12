@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AudioWaveform, LayoutDashboard, Mic, Settings, SlidersHorizontal, AudioLines, Scissors, LogOut } from "lucide-react";
+import { AudioWaveform, LayoutDashboard, Mic, Settings, SlidersHorizontal, AudioLines, Scissors, Bot, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { SettingsDialog } from "@/components/settings-dialog";
@@ -15,6 +15,7 @@ const navItems = [
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
   { href: "/visualizer", label: "Visualizer", icon: AudioLines },
   { href: "/audio-lab", label: "Audio Lab", icon: Scissors },
+  { href: "https://ghostgpt.io", label: "AI Chat", icon: Bot, external: true },
 ];
 
 const mobileNavItems = [
@@ -23,6 +24,7 @@ const mobileNavItems = [
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
   { href: "/visualizer", label: "Visualizer", icon: AudioLines },
   { href: "/audio-lab", label: "Audio Lab", icon: Scissors },
+  { href: "https://ghostgpt.io", label: "AI Chat", icon: Bot, external: true },
 ];
 
 export function Navbar({ userEmail }: { userEmail?: string }) {
@@ -56,18 +58,26 @@ export function Navbar({ userEmail }: { userEmail?: string }) {
           <nav className="hidden items-center gap-1 md:flex">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const active = pathname === item.href;
-              return (
-                <Link
+              const active = !item.external && pathname === item.href;
+              const cls = cn(
+                "flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+                active
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              );
+              return item.external ? (
+                <a
                   key={item.href}
                   href={item.href}
-                  className={cn(
-                    "flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-foreground text-background"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cls}
                 >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </a>
+              ) : (
+                <Link key={item.href} href={item.href} className={cls}>
                   <Icon className="h-4 w-4" />
                   {item.label}
                 </Link>
@@ -96,18 +106,26 @@ export function Navbar({ userEmail }: { userEmail?: string }) {
         <nav className="flex items-center gap-1 border-t border-black/10 px-3 py-2 md:hidden">
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
+            const active = !item.external && pathname === item.href;
+            const cls = cn(
+              "flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5 py-2 text-[11px] font-medium transition-colors",
+              active
+                ? "bg-foreground text-background"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            );
+            return item.external ? (
+              <a
                 key={item.href}
                 href={item.href}
-                className={cn(
-                  "flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5 py-2 text-[11px] font-medium transition-colors",
-                  active
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cls}
               >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                {item.label}
+              </a>
+            ) : (
+              <Link key={item.href} href={item.href} className={cls}>
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 {item.label}
               </Link>

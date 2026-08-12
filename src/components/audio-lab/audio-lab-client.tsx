@@ -18,7 +18,7 @@ import { toast } from "@/store/toast";
 import { stripTags } from "@/lib/tags";
 import { useGenerations, type Generation } from "@/hooks/use-generations";
 import { WaveformPlayer } from "@/components/studio/waveform-player";
-import { audioBufferToWav } from "@/lib/audio";
+import { audioBufferToWav, decodeAudioBuffer, sniffAudioFormat } from "@/lib/audio";
 import {
   separateAudio,
   stemToAudioBuffer,
@@ -77,9 +77,7 @@ export function AudioLabClient() {
   async function decodeAudio(arrayBuffer: ArrayBuffer, name: string, mime: string) {
     setDecoding(true);
     try {
-      const ctx = new AudioContext();
-      const decoded = await ctx.decodeAudioData(arrayBuffer);
-      await ctx.close();
+      const decoded = await decodeAudioBuffer(arrayBuffer, mime);
       const blob = new Blob([arrayBuffer], { type: mime || "audio/mpeg" });
       replaceSource({
         name,
@@ -87,8 +85,17 @@ export function AudioLabClient() {
         buffer: decoded,
       });
       toast("Audio loaded", "success");
-    } catch {
-      toast("Could not decode that audio — try MP3 or WAV", "error");
+    } catch (err) {
+      const detail =
+        err instanceof Error && err.message.includes("Media element")
+          ? " the file seems unplayable in this browser"
+          : "";
+      toast(
+        `Could not decode that audio — it looks like ${sniffAudioFormat(
+          arrayBuffer
+        )} (${(arrayBuffer.byteLength / 1048576).toFixed(1)} MB)${detail}. Try MP3 or WAV.`,
+        "error"
+      );
     } finally {
       setDecoding(false);
     }

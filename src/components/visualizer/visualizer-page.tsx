@@ -36,6 +36,7 @@ import {
   type VisualizerStyle,
   type BgChoice,
 } from "@/lib/visualizer-engine";
+import { decodeAudioBuffer, sniffAudioFormat } from "@/lib/audio";
 
 const STYLE_ICONS: Record<VisualizerStyle, typeof BarChart3> = {
   bar: BarChart3,
@@ -170,11 +171,10 @@ export function VisualizerPage() {
     if (playingRef.current) void playFrom(t);
   }
 
-  async function decodeAudio(arrayBuffer: ArrayBuffer, name: string) {
+  async function decodeAudio(arrayBuffer: ArrayBuffer, name: string, mime: string) {
     setDecoding(true);
     try {
-      const ctx = ensureCtx();
-      const decoded = await ctx.decodeAudioData(arrayBuffer);
+      const decoded = await decodeAudioBuffer(arrayBuffer, mime);
       stopSource();
       bufferRef.current = decoded;
       setBuffer(decoded);
@@ -184,7 +184,12 @@ export function VisualizerPage() {
       offsetRef.current = 0;
       setPeaks(computePeaks(decoded, 96));
     } catch {
-      toast("Could not decode that audio — try MP3 or WAV", "error");
+      toast(
+        `Could not decode that audio — it looks like ${sniffAudioFormat(
+          arrayBuffer
+        )} (${(arrayBuffer.byteLength / 1048576).toFixed(1)} MB). Try MP3 or WAV.`,
+        "error"
+      );
     } finally {
       setDecoding(false);
     }
@@ -195,7 +200,7 @@ export function VisualizerPage() {
     e.target.value = "";
     if (!file) return;
     try {
-      await decodeAudio(await file.arrayBuffer(), file.name);
+      await decodeAudio(await file.arrayBuffer(), file.name, file.type || "audio/mpeg");
     } catch {
       toast("Could not read that file", "error");
     }
@@ -205,7 +210,12 @@ export function VisualizerPage() {
     try {
       const res = await fetch(`/api/generations/${g.id}/audio?variant=${variant}`);
       if (!res.ok) throw new Error("fetch failed");
-      await decodeAudio(await (await res.blob()).arrayBuffer(), `${g.voiceTitle} — variant ${variant + 1}.mp3`);
+      const blob = await res.blob();
+      await decodeAudio(
+        await blob.arrayBuffer(),
+        `${g.voiceTitle} — variant ${variant + 1}.mp3`,
+        blob.type || "audio/mpeg"
+      );
     } catch {
       toast("Could not load that generation", "error");
     }

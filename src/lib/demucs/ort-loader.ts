@@ -27,14 +27,13 @@ declare global {
   var ort: OrtNamespace | undefined;
 }
 
-const ORT_VERSION = "1.23.0";
-export const ORT_CDN = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist`;
+const ORT_BASE = "/ort";
 
 let ortPromise: Promise<OrtNamespace> | null = null;
 
 function configureOrt() {
   const ort = globalThis.ort;
-  if (ort) ort.env.wasm.wasmPaths = `${ORT_CDN}/`;
+  if (ort) ort.env.wasm.wasmPaths = `${ORT_BASE}/`;
 }
 
 export function getOrt(): Promise<OrtNamespace> {
@@ -46,7 +45,7 @@ export function getOrt(): Promise<OrtNamespace> {
         return;
       }
       const script = document.createElement("script");
-      script.src = `${ORT_CDN}/ort.bundle.min.js`;
+      script.src = `${ORT_BASE}/ort.min.js`;
       script.onload = () => {
         if (!globalThis.ort) {
           reject(new Error("AI engine failed to initialize"));
