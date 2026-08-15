@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/store/toast";
 import { useVoices } from "@/hooks/use-voices";
 import type { UploadedSample } from "@/lib/client-storage";
-import { Loader2, Plus, Mic, MicOff } from "lucide-react";
+import { Loader2, Plus, Mic, MicOff, Info, ExternalLink, X } from "lucide-react";
 
 export function CloneClient() {
   const { data: voices, isLoading, isError, deleteVoice, invalidate } = useVoices();
@@ -18,6 +18,7 @@ export function CloneClient() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [cloning, setCloning] = useState(false);
+  const [showQualityTip, setShowQualityTip] = useState(true);
 
   const handleAudioReady = useCallback((upload: UploadedSample | null) => {
     setSample(upload);
@@ -78,6 +79,38 @@ export function CloneClient() {
           makes the clone usable almost immediately.
         </p>
       </div>
+
+      {showQualityTip && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-blue-600/30 bg-blue-500/10 p-4">
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-500" />
+          <div className="min-w-0 flex-1 text-sm text-blue-200/90">
+            <p className="font-medium text-blue-100">Cloned voice sounds hollow or &quot;roomy&quot;?</p>
+            <p className="mt-1">
+              Samples taken from video often carry background music, room echo, and compression.
+              Fast-mode cloning reproduces that room tone on every generation. For the best clone:
+              use a clean, speech-only recording (30–60s), close to the mic, in a quiet room with no
+              echo or music.{" "}
+              <a
+                href="https://fadr.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-blue-300 underline underline-offset-2 hover:text-blue-100"
+              >
+                Clean this sample first (free) <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+              {" "}to strip the room and music before cloning.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowQualityTip(false)}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-blue-300 transition-colors hover:bg-blue-500/20 hover:text-blue-100"
+            aria-label="Dismiss quality tip"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-5">

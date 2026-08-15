@@ -19,6 +19,8 @@ const generateSchema = z.object({
   normalize: z.boolean().optional(),
   model: z.enum(["s2.1-pro", "s2.1-pro-free"]).default("s2.1-pro-free"),
   variants: z.number().int().min(1).max(MAX_VARIANTS).default(MAX_VARIANTS),
+  temperature: z.number().min(0.5).max(1).optional(),
+  mp3_bitrate: z.number().int().min(64).max(192).optional(),
 });
 
 export async function POST(req: Request) {
@@ -81,6 +83,8 @@ export async function POST(req: Request) {
       model: parsed.data.model,
       format: "mp3",
       latency: "normal",
+      temperature: parsed.data.temperature,
+      mp3Bitrate: parsed.data.mp3_bitrate ?? 192,
     })
   );
 

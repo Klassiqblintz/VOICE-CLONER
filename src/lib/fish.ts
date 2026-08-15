@@ -18,6 +18,8 @@ export interface TTSOptions {
   model?: "s2.1-pro" | "s2.1-pro-free" | "s2-pro" | "s1";
   format?: "mp3" | "wav" | "pcm" | "opus";
   latency?: "low" | "normal" | "balanced";
+  temperature?: number;
+  mp3Bitrate?: number;
 }
 
 export function resolveFishApiKey(userFishKey?: string | null): string {
@@ -101,6 +103,8 @@ export async function generateSpeech(opts: { apiKey: string } & TTSOptions): Pro
     normalize: opts.normalize ?? true,
   };
 
+  if (opts.temperature !== undefined) payload.temperature = opts.temperature;
+  if (opts.mp3Bitrate !== undefined) payload.mp3_bitrate = opts.mp3Bitrate;
   if (opts.referenceId) payload.reference_id = opts.referenceId;
 
   if (opts.speed !== undefined || opts.volume !== undefined || opts.normalizeLoudness !== undefined) {

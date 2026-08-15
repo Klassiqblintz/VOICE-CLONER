@@ -11,10 +11,12 @@ const TOTAL_TAGS = TAG_CATEGORIES.reduce((sum, c) => sum + c.tags.length, 0);
 
 export function EmotionTagChips({
   tagMode,
+  strongEmotions,
   onTagModeChange,
   onInsert,
 }: {
   tagMode: boolean;
+  strongEmotions: boolean;
   onTagModeChange: (checked: boolean) => void;
   onInsert: (tag: string) => void;
 }) {
@@ -73,6 +75,7 @@ export function EmotionTagChips({
             <p className="text-xs text-muted-foreground">
               Fish reads [tags] inline. They work best at the start of a full sentence — one
               emotion per sentence.
+              {strongEmotions && " Strong emotions is on — simple tags are auto-intensified (max 3 per request)."}
             </p>
           )}
 

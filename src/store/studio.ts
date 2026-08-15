@@ -8,6 +8,8 @@ export interface StudioSettings {
   normalizeLoudness: boolean;
   normalize: boolean;
   tagMode: boolean;
+  strongEmotions: boolean;
+  expressiveness: number;
 }
 
 export type GenStatus = "idle" | "generating" | "done" | "error";
@@ -46,6 +48,8 @@ export const useStudio = create<StudioState>((set) => ({
   normalizeLoudness: true,
   normalize: true,
   tagMode: true,
+  strongEmotions: false,
+  expressiveness: 0.7,
   generatedUrl: null,
   variants: [],
   selectedVariant: null,

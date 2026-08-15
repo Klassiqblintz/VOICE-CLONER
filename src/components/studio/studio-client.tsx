@@ -6,6 +6,7 @@ import { useStudio } from "@/store/studio";
 import { useVoices } from "@/hooks/use-voices";
 import { useGenerations, type Generation } from "@/hooks/use-generations";
 import { stripTags } from "@/lib/tags";
+import { intensifyTags } from "@/lib/tags";
 import { autoTag } from "@/lib/auto-tag";
 import { toast } from "@/store/toast";
 import { Button } from "@/components/ui/button";
@@ -89,14 +90,21 @@ export function StudioClient() {
     studio.resetGeneration();
     studio.setStatus("generating");
 
-    const payloadText = studio.tagMode ? text : stripTags(text);
+    const payloadText = studio.tagMode
+      ? text
+      : stripTags(text);
+
+    const tagCount = (text.match(/\[[^\]]*\]/g) ?? []).length;
+    if (tagCount > 3) {
+      toast(`Fish supports up to 3 emotion tags per request — you have ${tagCount}. Reduce them for best results.`, "info");
+    }
 
     try {
       const res = await fetch("/api/tts/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          text: payloadText,
+          text: studio.strongEmotions && studio.tagMode ? intensifyTags(payloadText) : payloadText,
           reference_id: selectedVoice?.id,
           speed: studio.speed,
           volume: studio.volume,
@@ -104,6 +112,7 @@ export function StudioClient() {
           normalize: studio.normalize,
           model: studio.model,
           variants: 3,
+          temperature: studio.expressiveness,
         }),
         signal: AbortSignal.timeout(300_000),
       });
@@ -197,7 +206,8 @@ export function StudioClient() {
                 <option value="s2.1-pro">s2.1-pro (paid)</option>
               </Select>
               <p className="text-xs text-muted-foreground">
-                Free model by default — emotions are slightly subtler than the paid model.
+                Free model by default — emotions are slightly subtler. Switch to paid or raise
+                Expressiveness above for stronger delivery.
               </p>
             </div>
           </section>
@@ -267,6 +277,40 @@ export function StudioClient() {
                 />
               </div>
 
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="expressiveness">Expressiveness</Label>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {studio.expressiveness.toFixed(2)}
+                  </span>
+                </div>
+                <Slider
+                  id="expressiveness"
+                  min={0.5}
+                  max={1}
+                  step={0.05}
+                  value={studio.expressiveness}
+                  onValueChange={(v) => studio.set("expressiveness", v)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Higher = stronger emotional delivery (temperature).
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="strong-emotions">Strong emotions</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Converts [happy] → [very happy, cheerful]
+                  </p>
+                </div>
+                <Switch
+                  id="strong-emotions"
+                  checked={studio.strongEmotions}
+                  onCheckedChange={(c) => studio.set("strongEmotions", c)}
+                />
+              </div>
+
               <div className="flex items-center justify-between">
                 <div>
                   <Label htmlFor="loudness">Loudness normalization</Label>
@@ -295,6 +339,7 @@ export function StudioClient() {
 
           <EmotionTagChips
             tagMode={studio.tagMode}
+            strongEmotions={studio.strongEmotions}
             onTagModeChange={handleTagModeChange}
             onInsert={insertEmotion}
           />
