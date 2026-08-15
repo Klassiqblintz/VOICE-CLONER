@@ -45,10 +45,6 @@ export default async function HomePage() {
 
       <main className="flex-1">
         <section className="mx-auto max-w-4xl px-4 pt-28 pb-20 text-center sm:px-6">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-muted px-4 py-1.5 text-xs font-medium text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-foreground" />
-            Powered by Fish Audio s2.1-pro
-          </div>
           <h1 className="text-5xl font-extrabold tracking-tight text-foreground sm:text-7xl">
             Your voice, cloned in seconds
           </h1>
@@ -151,9 +147,7 @@ export default async function HomePage() {
               Log in
             </Link>
           </nav>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            Powered by Fish Audio s2.1-pro
-          </div>
+          
         </div>
       </footer>
     </div>

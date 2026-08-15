@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description: "Instant voice cloning and text-to-speech studio powered by Fish Audio s2.1-pro.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"

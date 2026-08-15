@@ -172,6 +172,7 @@ export function VisualizerPage() {
   }
 
   async function decodeAudio(arrayBuffer: ArrayBuffer, name: string, mime: string) {
+    if (exporting) return;
     setDecoding(true);
     try {
       const decoded = await decodeAudioBuffer(arrayBuffer, mime);
@@ -207,6 +208,7 @@ export function VisualizerPage() {
   }
 
   async function loadGeneration(g: Generation, variant: number) {
+    if (exporting) return;
     try {
       const res = await fetch(`/api/generations/${g.id}/audio?variant=${variant}`);
       if (!res.ok) throw new Error("fetch failed");
@@ -306,6 +308,7 @@ export function VisualizerPage() {
     const g = off.getContext("2d");
     if (!g) return;
     const videoStream = off.captureStream(30);
+    const videoTracks = videoStream.getVideoTracks();
 
     const wasPlaying = playingRef.current;
     if (wasPlaying) togglePlay();
@@ -320,9 +323,8 @@ export function VisualizerPage() {
     const audioDest = ctx.createMediaStreamDestination();
     src.connect(a);
     a.connect(audioDest);
-    a.connect(ctx.destination);
     const stream = new MediaStream([
-      ...videoStream.getVideoTracks(),
+      ...videoTracks,
       ...audioDest.stream.getAudioTracks(),
     ]);
     const rec = new MediaRecorder(stream, {
@@ -333,54 +335,88 @@ export function VisualizerPage() {
     rec.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) chunks.push(e.data);
     };
-    const stopped = new Promise<Blob>((resolve) => {
-      rec.onstop = () => resolve(new Blob(chunks, { type: mime.mime }));
-    });
-
-    src.onended = () => {
-      try {
-        rec.stop();
-      } catch {
-        // already stopped
-      }
-    };
 
     const bg = transparent && mime.ext === "webm" ? null : transparent ? "#000000" : resolveBg();
     const opts: VisualizerSettings = { ...settings, bg };
     const freq = new Uint8Array(a.frequencyBinCount);
     const time = new Uint8Array(a.fftSize);
 
-    const startCtx = ctx.currentTime;
-    src.start(0, 0);
-    rec.start(300);
-
     setExporting(true);
     setExportProgress(0);
 
-    let done = false;
-    const render = () => {
-      if (done) return;
-      a.getByteFrequencyData(freq);
-      a.getByteTimeDomainData(time);
-      drawVisualizer(g, w, h, freq, time, opts);
-      const t = ctx.currentTime - startCtx;
-      const p = Math.min(1, Math.max(0, t / buffer.duration));
-      setExportProgress(p);
-      if (p >= 1) {
-        done = true;
-        setTimeout(() => {
-          try {
-            rec.stop();
-          } catch {
-            // already stopped
-          }
-        }, 150);
+    let finished = false;
+    let blobResolve!: (b: Blob) => void;
+    let blobReject!: (e: Error) => void;
+    const blobPromise = new Promise<Blob>((resolve, reject) => {
+      blobResolve = resolve;
+      blobReject = reject;
+    });
+    rec.onstop = () => blobResolve(new Blob(chunks, { type: mime.mime }));
+    rec.onerror = () => blobReject(new Error("recording failed"));
+
+    let renderId = 0;
+    let endTimer: ReturnType<typeof setTimeout> | undefined;
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+
+    const cleanup = () => {
+      if (endTimer) clearTimeout(endTimer);
+      if (watchdog) clearTimeout(watchdog);
+      window.clearInterval(renderId);
+      try {
+        src.disconnect();
+      } catch {
+        // already disconnected
+      }
+      try {
+        a.disconnect();
+      } catch {
+        // already disconnected
+      }
+      try {
+        audioDest.disconnect();
+      } catch {
+        // already disconnected
+      }
+      for (const t of videoTracks) t.stop();
+      for (const t of audioDest.stream.getAudioTracks()) t.stop();
+      setExporting(false);
+      setExportProgress(0);
+      if (wasPlaying) void playFrom(offsetRef.current);
+    };
+
+    const stopRecording = () => {
+      if (finished) return;
+      finished = true;
+      try {
+        if (rec.state === "recording") {
+          rec.stop();
+        } else {
+          blobResolve(new Blob(chunks, { type: mime.mime }));
+        }
+      } catch {
+        blobReject(new Error("recording failed"));
       }
     };
-    const renderId = window.setInterval(render, 33);
+
+    src.onended = stopRecording;
 
     try {
-      const blob = await stopped;
+      const startCtx = ctx.currentTime;
+      src.start(0, 0);
+      rec.start();
+      endTimer = setTimeout(stopRecording, buffer.duration * 1000 + 2000);
+      watchdog = setTimeout(stopRecording, buffer.duration * 1000 + 10_000);
+
+      const render = () => {
+        a.getByteFrequencyData(freq);
+        a.getByteTimeDomainData(time);
+        drawVisualizer(g, w, h, freq, time, opts);
+        const t = ctx.currentTime - startCtx;
+        setExportProgress(Math.min(1, Math.max(0, t / buffer.duration)));
+      };
+      renderId = window.setInterval(render, 33);
+
+      const blob = await blobPromise;
       const url = URL.createObjectURL(blob);
       const aEl = document.createElement("a");
       aEl.href = url;
@@ -391,13 +427,7 @@ export function VisualizerPage() {
     } catch {
       toast("Export failed — try again", "error");
     } finally {
-      window.clearInterval(renderId);
-      src.disconnect();
-      a.disconnect();
-      audioDest.disconnect();
-      setExporting(false);
-      setExportProgress(0);
-      if (wasPlaying) void playFrom(offsetRef.current);
+      cleanup();
     }
   }
 
@@ -437,7 +467,7 @@ export function VisualizerPage() {
               variant="outline"
               className="w-full"
               onClick={() => fileInputRef.current?.click()}
-              disabled={decoding}
+              disabled={decoding || exporting}
             >
               {decoding ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -454,7 +484,7 @@ export function VisualizerPage() {
                 </p>
                 <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
                   {generations.data.map((g) => (
-                    <GenerationCard key={g.id} g={g} onLoad={loadGeneration} />
+                    <GenerationCard key={g.id} g={g} onLoad={loadGeneration} disabled={exporting} />
                   ))}
                 </ul>
               </div>
@@ -768,9 +798,11 @@ export function VisualizerPage() {
 function GenerationCard({
   g,
   onLoad,
+  disabled,
 }: {
   g: Generation;
   onLoad: (g: Generation, variant: number) => Promise<void>;
+  disabled?: boolean;
 }) {
   const [variant, setVariant] = useState(g.selectedVariant ?? 0);
   const [loading, setLoading] = useState(false);
@@ -799,7 +831,14 @@ function GenerationCard({
             </option>
           ))}
         </Select>
-        <Button size="sm" variant="outline" onClick={load} loading={loading} className="shrink-0">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={load}
+          loading={loading}
+          disabled={disabled}
+          className="shrink-0"
+        >
           Load
         </Button>
       </div>

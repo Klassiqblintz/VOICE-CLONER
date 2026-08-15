@@ -1,4 +1,4 @@
-import { Navbar } from "@/components/navbar";
+import { Sidebar } from "@/components/sidebar";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -8,9 +8,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   } = await supabase.auth.getUser();
 
   return (
-    <>
-      <Navbar userEmail={user?.email ?? undefined} />
-      <div className="flex flex-1 flex-col">{children}</div>
-    </>
+    <div className="flex min-h-screen">
+      <Sidebar userEmail={user?.email ?? undefined} />
+      <main className="flex-1 flex flex-col md:ml-64">{children}</main>
+    </div>
   );
 }
