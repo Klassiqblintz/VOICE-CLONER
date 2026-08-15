@@ -81,10 +81,10 @@ export function CloneClient() {
       </div>
 
       {showQualityTip && (
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-blue-600/30 bg-blue-500/10 p-4">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-500" />
-          <div className="min-w-0 flex-1 text-sm text-blue-200/90">
-            <p className="font-medium text-blue-100">Cloned voice sounds hollow or &quot;roomy&quot;?</p>
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-foreground bg-background p-4">
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-foreground" />
+          <div className="min-w-0 flex-1 text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">Cloned voice sounds hollow or &quot;roomy&quot;?</p>
             <p className="mt-1">
               Samples taken from video often carry background music, room echo, and compression.
               Fast-mode cloning reproduces that room tone on every generation. For the best clone:
@@ -95,7 +95,7 @@ export function CloneClient() {
           <button
             type="button"
             onClick={() => setShowQualityTip(false)}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-blue-300 transition-colors hover:bg-blue-500/20 hover:text-blue-100"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Dismiss quality tip"
           >
             <X className="h-4 w-4" />
