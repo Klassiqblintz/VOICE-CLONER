@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/store/toast";
 import { useVoices } from "@/hooks/use-voices";
 import type { UploadedSample } from "@/lib/client-storage";
-import { Loader2, Plus, Mic, MicOff, Info, ExternalLink, X } from "lucide-react";
+import { Loader2, Plus, Mic, MicOff, Info, X } from "lucide-react";
 
 export function CloneClient() {
   const { data: voices, isLoading, isError, deleteVoice, invalidate } = useVoices();
@@ -89,16 +89,7 @@ export function CloneClient() {
               Samples taken from video often carry background music, room echo, and compression.
               Fast-mode cloning reproduces that room tone on every generation. For the best clone:
               use a clean, speech-only recording (30–60s), close to the mic, in a quiet room with no
-              echo or music.{" "}
-              <a
-                href="https://fadr.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-blue-300 underline underline-offset-2 hover:text-blue-100"
-              >
-                Clean this sample first (free) <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-              {" "}to strip the room and music before cloning.
+              echo or music.
             </p>
           </div>
           <button

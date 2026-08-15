@@ -111,7 +111,7 @@ export function StudioClient() {
           normalize_loudness: studio.normalizeLoudness,
           normalize: studio.normalize,
           model: studio.model,
-          variants: 3,
+          variants: 2,
           temperature: studio.expressiveness,
         }),
         signal: AbortSignal.timeout(300_000),
@@ -133,8 +133,8 @@ export function StudioClient() {
       studio.setVariants(urls, json.generationId as string);
       toast(
         json.partial
-          ? `Generated ${urls.length}/3 variants — ${(json.warnings ?? [])[0]}`
-          : "Generated 3 variants — pick your favorite",
+          ? `Generated ${urls.length}/2 variants — ${(json.warnings ?? [])[0]}`
+          : "Generated 2 variants — pick your favorite",
         "success"
       );
       generations.invalidate();
@@ -167,7 +167,7 @@ export function StudioClient() {
           Generation Studio
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Fine-tune prosody, inject emotion tags, generate 3 variants, and pick your favorite.
+          Fine-tune prosody, inject emotion tags, generate 2 variants, and pick your favorite.
           Runs on the free model.
         </p>
       </div>
@@ -405,7 +405,7 @@ export function StudioClient() {
                   disabled={!canGenerate}
                   loading={studio.status === "generating"}
                 >
-                  {studio.status === "generating" ? "Generating 3 variants…" : "Generate 3 Variants"}
+                  {studio.status === "generating" ? "Generating 2 variants…" : "Generate 2 Variants"}
                 </Button>
                 <Button
                   variant="outline"
@@ -438,7 +438,7 @@ export function StudioClient() {
             <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-muted/40 text-center">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
-                Synthesizing 3 variants on the free model…
+                Synthesizing 2 variants on the free model…
               </p>
             </div>
           )}

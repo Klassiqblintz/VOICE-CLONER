@@ -8,7 +8,7 @@ import { uploadGenerationFile } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
-const MAX_VARIANTS = 3;
+const MAX_VARIANTS = 2;
 
 const generateSchema = z.object({
   text: z.string().min(1, "Text is required").max(5000),
