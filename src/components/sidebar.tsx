@@ -10,10 +10,8 @@ import {
   Settings,
   SlidersHorizontal,
   AudioLines,
-  Scissors,
   Bot,
   LogOut,
-  ChevronLeft,
   Menu,
   X,
 } from "lucide-react";
@@ -27,7 +25,6 @@ const navItems = [
   { href: "/clone", label: "Clone Voice", icon: Mic },
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
   { href: "/visualizer", label: "Visualizer", icon: AudioLines },
-  { href: "/audio-lab", label: "Audio Lab", icon: Scissors },
   { href: "/ai-chat", label: "AI Chat", icon: Bot },
 ];
 
