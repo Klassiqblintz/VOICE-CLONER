@@ -60,6 +60,7 @@ export const TAG_CATEGORIES: TagCategory[] = [
       { tag: "[shouting]", label: "Shouting" },
       { tag: "[screaming]", label: "Screaming" },
       { tag: "[emphasis]", label: "Emphasis" },
+      { tag: "[emphasize]", label: "Emphasize word" },
       { tag: "[singing]", label: "Singing" },
       { tag: "[yawning]", label: "Yawning" },
       { tag: "[mumbling]", label: "Mumbling" },
@@ -97,6 +98,9 @@ export const TAG_CATEGORIES: TagCategory[] = [
     tags: [
       { tag: "[pause]", label: "Short pause" },
       { tag: "[long pause]", label: "Long pause" },
+      { tag: "[pause 0.5s]", label: "0.5s pause" },
+      { tag: "[pause 1s]", label: "1s pause" },
+      { tag: "[pause 2s]", label: "2s pause" },
     ],
   },
 ];
@@ -158,6 +162,7 @@ const INTENSITY_MAP: Record<string, string> = {
   "[shouting]": "[shouting loudly]",
   "[screaming]": "[screaming in panic]",
   "[emphasis]": "[emphasizing strongly]",
+  "[emphasize]": "[emphasizing strongly]",
   "[singing]": "[singing melodically]",
   "[yawning]": "[yawning lazily]",
   "[mumbling]": "[mumbling under breath]",
@@ -184,6 +189,9 @@ const INTENSITY_MAP: Record<string, string> = {
   "[hiccup]": "[hiccuping]",
   "[pause]": "[long pause]",
   "[long pause]": "[extended pause]",
+  "[pause 0.5s]": "[pause 0.5s]",
+  "[pause 1s]": "[pause 1s]",
+  "[pause 2s]": "[pause 2s]",
 };
 
 /** Rewrites simple [tags] into stronger, descriptive Fish S2 cues. */
