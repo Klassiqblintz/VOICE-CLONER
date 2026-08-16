@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mic, Trash2, Play, Pause, Loader2 } from "lucide-react";
+import { Mic, Trash2, Play, Pause, Loader2, Link2 } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { toast } from "@/store/toast";
 import { Badge } from "@/components/ui/badge";
@@ -113,6 +113,25 @@ export function VoiceCard({
             : playing
               ? "Pause"
               : "Play demo"}
+        </button>
+        <button
+          onClick={async () => {
+            try {
+              const res = await fetch(`/api/voices/${voice.id}/share`, { method: "POST" });
+              const json = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(json.error ?? "Could not create share link");
+              const link = `${window.location.origin}${json.url}`;
+              await navigator.clipboard.writeText(link);
+              toast("Voice share link copied to clipboard", "success");
+            } catch {
+              toast("Could not create share link", "error");
+            }
+          }}
+          className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-foreground/40 hover:bg-muted hover:text-foreground"
+          aria-label="Share voice"
+          title="Copy share link"
+        >
+          <Link2 className="h-3.5 w-3.5" />
         </button>
         <button
           onClick={() => {

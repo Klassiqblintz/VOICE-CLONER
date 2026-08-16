@@ -27,6 +27,8 @@ model Voice {
   state       String   @default("created")
   samplePath  String?
   previewPath String?
+  shareToken  String?  @unique
+  sharedAt    DateTime?
   createdAt   DateTime @default(now())
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)

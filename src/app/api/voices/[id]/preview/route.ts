@@ -12,21 +12,38 @@ const PREVIEW_LINE =
 
 type Params = Promise<{ id: string }>;
 
-export async function POST(_req: Request, { params }: { params: Params }) {
-  let user;
-  try {
-    user = await auth();
-  } catch (e) {
-    if (e instanceof AuthError) {
-      return NextResponse.json({ error: e.message }, { status: 401 });
-    }
-    throw e;
-  }
-
+export async function POST(req: Request, { params }: { params: Params }) {
   const { id } = await params;
-  const voice = await prisma.voice.findFirst({ where: { id, userId: user.id } });
-  if (!voice) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const url = new URL(req.url);
+  const shareToken = url.searchParams.get("share");
+
+  let voice;
+  if (shareToken) {
+    voice = await prisma.voice.findFirst({
+      where: { id, shareToken },
+      include: { user: { select: { fishApiKey: true } } },
+    });
+    if (!voice) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+  } else {
+    let user;
+    try {
+      user = await auth();
+    } catch (e) {
+      if (e instanceof AuthError) {
+        return NextResponse.json({ error: e.message }, { status: 401 });
+      }
+      throw e;
+    }
+
+    voice = await prisma.voice.findFirst({
+      where: { id, userId: user.id },
+      include: { user: { select: { fishApiKey: true } } },
+    });
+    if (!voice) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
   }
 
   if (voice.previewPath) {
@@ -38,7 +55,7 @@ export async function POST(_req: Request, { params }: { params: Params }) {
 
   let apiKey: string;
   try {
-    apiKey = resolveFishApiKey(user.fishApiKey);
+    apiKey = resolveFishApiKey(voice.user.fishApiKey);
   } catch (e) {
     const message = e instanceof Error ? e.message : "Fish API key missing";
     return NextResponse.json({ error: message }, { status: 400 });
@@ -66,7 +83,7 @@ export async function POST(_req: Request, { params }: { params: Params }) {
       return NextResponse.json({ error: message }, { status: res.status });
     }
 
-    const previewPath = `voices/${user.id}/preview-${voice.fishModelId}-${randomUUID()}.mp3`;
+    const previewPath = `voices/${voice.userId}/preview-${voice.fishModelId}-${randomUUID()}.mp3`;
     await uploadGenerationFile(previewPath, await res.blob());
     await prisma.voice.update({ where: { id: voice.id }, data: { previewPath } });
 
