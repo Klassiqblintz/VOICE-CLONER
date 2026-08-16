@@ -22,6 +22,23 @@ import { formatDateTime, cn } from "@/lib/utils";
 
 type Tab = "canvas" | "history";
 
+function parseScript(text: string): { text: string; voiceName: string | null }[] {
+  const segments: { text: string; voiceName: string | null }[] = [];
+  let currentVoice: string | null = null;
+  const parts = text.split(/(\[voice:\s*[^\]]+\])/);
+  for (const part of parts) {
+    if (!part) continue;
+    const m = part.match(/^\[voice:\s*([^\]]+)\]$/);
+    if (m) {
+      currentVoice = m[1].trim();
+      continue;
+    }
+    const cleaned = part.trim();
+    if (cleaned) segments.push({ text: cleaned, voiceName: currentVoice });
+  }
+  return segments;
+}
+
 export function StudioClient() {
   const studio = useStudio();
   const { data: voices, isLoading: voicesLoading } = useVoices();
@@ -154,35 +171,49 @@ export function StudioClient() {
   }
 
   async function generateBatch() {
-    const lines = text
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (lines.length === 0) {
+    const hasVoiceMarkers = /\[voice:/i.test(text);
+    const script = hasVoiceMarkers
+      ? parseScript(text)
+      : text
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .map((l) => ({ text: l, voiceName: null as string | null }));
+    if (script.length === 0) {
       toast("Type at least one line to batch-generate", "error");
       return;
     }
-    if (lines.length > 20) {
-      toast("Batch is limited to 20 lines — trim your text", "info");
+    if (script.length > 20) {
+      toast("Batch is limited to 20 segments — trim your text", "info");
       return;
     }
 
     studio.resetGeneration();
     studio.setStatus("generating");
-    setBatchProgress({ done: 0, total: lines.length });
+    setBatchProgress({ done: 0, total: script.length });
 
     let succeeded = 0;
     const failures: string[] = [];
-    for (let i = 0; i < lines.length; i++) {
-      setBatchProgress({ done: i, total: lines.length });
-      const payloadText = studio.tagMode ? lines[i] : stripTags(lines[i]);
+    for (let i = 0; i < script.length; i++) {
+      setBatchProgress({ done: i, total: script.length });
+      const segment = script[i];
+      const voiceForSegment = segment.voiceName
+        ? (voices ?? []).find(
+            (v) => v.title.toLowerCase().trim() === segment.voiceName!.toLowerCase().trim()
+          )
+        : selectedVoice;
+      if (!voiceForSegment) {
+        failures.push(`Voice "${segment.voiceName}" not found`);
+        continue;
+      }
+      const payloadText = studio.tagMode ? segment.text : stripTags(segment.text);
       try {
         const res = await fetch("/api/tts/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             text: studio.strongEmotions && studio.tagMode ? intensifyTags(payloadText) : payloadText,
-            reference_id: selectedVoice?.id,
+            reference_id: voiceForSegment.id,
             speed: studio.speed,
             volume: studio.volume,
             normalize_loudness: studio.normalizeLoudness,
@@ -199,23 +230,23 @@ export function StudioClient() {
         }
         succeeded++;
       } catch (err) {
-        failures.push(err instanceof Error ? err.message : "Line failed");
+        failures.push(err instanceof Error ? err.message : "Segment failed");
       }
     }
 
-    setBatchProgress({ done: lines.length, total: lines.length });
+    setBatchProgress({ done: script.length, total: script.length });
     studio.setStatus("idle");
     generations.invalidate();
 
     if (succeeded === 0) {
       studio.setStatus("error");
-      studio.setErrorMessage(failures[0] ?? "All lines failed");
-      toast(failures[0] ?? "All lines failed", "error");
+      studio.setErrorMessage(failures[0] ?? "All segments failed");
+      toast(failures[0] ?? "All segments failed", "error");
     } else if (failures.length > 0) {
-      toast(`Generated ${succeeded} of ${lines.length} lines — ${failures.length} failed`, "info");
+      toast(`Generated ${succeeded} of ${script.length} segments — ${failures.length} failed`, "info");
     } else {
       toast(
-        `Generated ${succeeded} ${succeeded === 1 ? "line" : "lines"} — find them in your history`,
+        `Generated ${succeeded} ${succeeded === 1 ? "segment" : "segments"} — find them in your history`,
         "success"
       );
     }
@@ -483,7 +514,9 @@ export function StudioClient() {
               />
               {batchMode && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Each line becomes its own generation in your history.
+                  Each line becomes its own generation. Start a line with{" "}
+                  <code className="rounded bg-muted px-1 py-0.5">[voice: Name]</code> to switch
+                  voices in a script.
                 </p>
               )}
               <div className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
