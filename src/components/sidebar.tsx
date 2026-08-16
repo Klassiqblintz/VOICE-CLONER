@@ -14,11 +14,14 @@ import {
   LogOut,
   Menu,
   X,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { toast } from "@/store/toast";
+import { useTheme } from "@/store/theme";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -33,6 +36,8 @@ export function Sidebar({ userEmail }: { userEmail?: string }) {
   const router = useRouter();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const theme = useTheme((s) => s.theme);
+  const toggleTheme = useTheme((s) => s.toggle);
 
   const isAuthPage = pathname === "/login" || pathname === "/register";
 
@@ -121,6 +126,20 @@ export function Sidebar({ userEmail }: { userEmail?: string }) {
           >
             <Settings className="h-5 w-5 shrink-0" />
             Settings
+          </button>
+          <button
+            onClick={toggleTheme}
+            className={cn(
+              "w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+              "text-muted-foreground hover:bg-muted hover:text-foreground"
+            )}
+          >
+            {theme === "dark" ? (
+              <Sun className="h-5 w-5 shrink-0" />
+            ) : (
+              <Moon className="h-5 w-5 shrink-0" />
+            )}
+            {theme === "dark" ? "Light mode" : "Dark mode"}
           </button>
           <button
             onClick={handleSignOut}

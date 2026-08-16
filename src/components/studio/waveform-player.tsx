@@ -30,9 +30,9 @@ export function WaveformPlayer({
 
     const ws = WaveSurfer.create({
       container: containerRef.current,
-      waveColor: "rgba(10, 10, 10, 0.18)",
-      progressColor: "rgb(10, 10, 10)",
-      cursorColor: "rgba(10, 10, 10, 0.6)",
+      waveColor: "var(--wf-wave)",
+      progressColor: "var(--wf-progress)",
+      cursorColor: "var(--wf-cursor)",
       cursorWidth: 2,
       barWidth: 3,
       barGap: 2,

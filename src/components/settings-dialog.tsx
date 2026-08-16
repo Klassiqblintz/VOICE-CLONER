@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, ShieldCheck, Save, Trash2, Loader2 } from "lucide-react";
+import { KeyRound, ShieldCheck, Save, Trash2, Loader2, Sun, Moon } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "@/store/toast";
 import { ReferralCard } from "@/components/referral-card";
 import { usePresets } from "@/hooks/use-presets";
+import { useTheme } from "@/store/theme";
 
 export function SettingsDialog({
   open,
@@ -24,6 +26,8 @@ export function SettingsDialog({
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const presets = usePresets();
+  const theme = useTheme((s) => s.theme);
+  const toggleTheme = useTheme((s) => s.toggle);
 
   const checking = !loaded;
 
@@ -129,6 +133,18 @@ export function SettingsDialog({
         </div>
 
         <ReferralCard />
+
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3">
+          <div className="flex items-center gap-2">
+            {theme === "dark" ? (
+              <Moon className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <Sun className="h-4 w-4 text-muted-foreground" />
+            )}
+            <p className="text-sm font-medium">Dark mode</p>
+          </div>
+          <Switch checked={theme === "dark"} onCheckedChange={toggleTheme} />
+        </div>
 
         {presets.data && presets.data.length > 0 && (
           <div className="space-y-2">
