@@ -48,6 +48,8 @@ model Generation {
   normalize       Boolean  @default(true)
   variantPaths    String[] @default([])
   selectedVariant Int?
+  shareToken      String?  @unique
+  sharedAt        DateTime?
   createdAt       DateTime @default(now())
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -8,27 +8,39 @@ export const runtime = "nodejs";
 type Params = Promise<{ id: string }>;
 
 export async function GET(req: Request, { params }: { params: Params }) {
-  let user;
-  try {
-    user = await auth();
-  } catch (e) {
-    if (e instanceof AuthError) {
-      return NextResponse.json({ error: e.message }, { status: 401 });
-    }
-    throw e;
-  }
-
   const { id } = await params;
   const url = new URL(req.url);
   const variant = Number(url.searchParams.get("variant") ?? 0);
   const download = url.searchParams.get("download") === "1";
+  const shareToken = url.searchParams.get("share");
 
-  const generation = await prisma.generation.findFirst({
-    where: { id, userId: user.id },
-    include: { voice: { select: { title: true } } },
-  });
-  if (!generation) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  let generation;
+  if (shareToken) {
+    generation = await prisma.generation.findFirst({
+      where: { id, shareToken },
+      include: { voice: { select: { title: true } } },
+    });
+    if (!generation) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+  } else {
+    let user;
+    try {
+      user = await auth();
+    } catch (e) {
+      if (e instanceof AuthError) {
+        return NextResponse.json({ error: e.message }, { status: 401 });
+      }
+      throw e;
+    }
+
+    generation = await prisma.generation.findFirst({
+      where: { id, userId: user.id },
+      include: { voice: { select: { title: true } } },
+    });
+    if (!generation) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
   }
 
   const path = generation.variantPaths[variant];

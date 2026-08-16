@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Loader2, AlertTriangle, Wand2, Radio, Check, History, FileText, Download, Trash2, Play, Pause, SlidersHorizontal } from "lucide-react";
+import { Loader2, AlertTriangle, Wand2, Radio, Check, History, FileText, Download, Trash2, Play, Pause, SlidersHorizontal, Link2 } from "lucide-react";
 import { useStudio } from "@/store/studio";
 import { useVoices } from "@/hooks/use-voices";
 import { useGenerations, type Generation } from "@/hooks/use-generations";
@@ -604,6 +604,25 @@ function HistoryItem({ generation: g }: { generation: Generation }) {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            onClick={async () => {
+              try {
+                const res = await fetch(`/api/generations/${g.id}/share`, { method: "POST" });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(json.error ?? "Could not create share link");
+                const link = `${window.location.origin}${json.url}`;
+                await navigator.clipboard.writeText(link);
+                toast("Share link copied to clipboard", "success");
+              } catch {
+                toast("Could not create share link", "error");
+              }
+            }}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-foreground/40 hover:bg-muted hover:text-foreground"
+            aria-label="Share generation"
+            title="Copy share link"
+          >
+            <Link2 className="h-3.5 w-3.5" />
+          </button>
           <button
             onClick={() => {
               if (confirm("Delete this generation? The audio will be removed permanently.")) {
