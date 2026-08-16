@@ -67,7 +67,7 @@ export function Sidebar({ userEmail }: { userEmail?: string }) {
 
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 h-full w-64 border-r border-black/10 bg-background/85 backdrop-blur-xl transition-transform duration-300 ease-in-out flex flex-col md:translate-x-0",
+          "fixed top-0 left-0 z-50 h-full w-64 border-r border-black/10 bg-background/60 backdrop-blur-xl transition-transform duration-300 ease-in-out flex flex-col md:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
         aria-label="Navigation"
