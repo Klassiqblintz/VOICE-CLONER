@@ -156,8 +156,8 @@ export function CloneClient() {
           </div>
         </div>
 
-        <div className="glass-card min-h-[400px] rounded-2xl p-5">
-          <h3 className="mb-4 flex items-center gap-2 font-medium">
+        <div className="glass-card min-h-[400px] rounded-2xl p-4">
+          <h3 className="mb-3 flex items-center gap-2 font-medium">
             <Mic className="h-4 w-4 text-muted-foreground" /> Your Voices
             {voices && <span className="text-xs text-muted-foreground">({voices.length})</span>}
           </h3>
@@ -179,7 +179,7 @@ export function CloneClient() {
             </div>
           )}
           {!isLoading && !isError && voices && voices.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {voices.map((voice) => (
                 <VoiceCard
                   key={voice.id}

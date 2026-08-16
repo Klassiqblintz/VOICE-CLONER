@@ -22,15 +22,11 @@ export function VoiceCard({
   const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
 
   const stateBadge =
-    voice.state === "trained" ? (
-      <Badge variant="success">Ready</Badge>
-    ) : voice.state === "created" ? (
+    voice.state === "created" ? (
       <Badge variant="warning">Training</Badge>
     ) : voice.state === "failed" || voice.state === "error" ? (
       <Badge variant="destructive">Failed</Badge>
-    ) : (
-      <Badge variant="secondary">{voice.state}</Badge>
-    );
+    ) : null;
 
   function stopPlayback() {
     setPlaying(false);
@@ -66,15 +62,15 @@ export function VoiceCard({
   }
 
   return (
-    <div className="glass-card glass-card-hover rounded-2xl p-5">
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-foreground">
-            <Mic className="h-5 w-5 text-background" />
+    <div className="glass-card glass-card-hover rounded-2xl p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground">
+            <Mic className="h-4 w-4 text-background" />
           </span>
           <div className="min-w-0">
-            <h3 className="truncate font-semibold">{voice.title}</h3>
-            <p className="text-xs text-muted-foreground">
+            <h3 className="truncate text-sm font-semibold">{voice.title}</h3>
+            <p className="text-[11px] text-muted-foreground">
               Created {formatDateTime(voice.createdAt)}
             </p>
           </div>
@@ -83,10 +79,12 @@ export function VoiceCard({
       </div>
 
       {voice.description && (
-        <p className="mb-4 line-clamp-2 text-sm text-muted-foreground">{voice.description}</p>
+        <p className="mb-2 hidden line-clamp-1 text-xs text-muted-foreground sm:block">
+          {voice.description}
+        </p>
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <button
           onClick={togglePlay}
           disabled={loadingSample || voice.state !== "trained"}
@@ -96,7 +94,7 @@ export function VoiceCard({
               : "Plays your cloned voice speaking a demo line"
           }
           className={cn(
-            "flex flex-1 items-center justify-center gap-2 rounded-full border border-border bg-card py-2 text-sm font-medium transition-all",
+            "flex flex-1 items-center justify-center gap-1.5 rounded-full border border-border bg-card py-1.5 text-xs font-medium transition-all",
             playing
               ? "border-foreground bg-foreground text-background"
               : "hover:bg-muted hover:text-foreground",
@@ -104,17 +102,17 @@ export function VoiceCard({
           )}
         >
           {loadingSample ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : playing ? (
-            <Pause className="h-4 w-4" />
+            <Pause className="h-3.5 w-3.5" />
           ) : (
-            <Play className="h-4 w-4" />
+            <Play className="h-3.5 w-3.5" />
           )}
           {loadingSample
-            ? "Preparing clone demo…"
+            ? "Preparing…"
             : playing
               ? "Pause"
-              : "Play cloned demo"}
+              : "Play demo"}
         </button>
         <button
           onClick={() => {
@@ -122,10 +120,10 @@ export function VoiceCard({
               onDelete(voice.id);
           }}
           disabled={deleting}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+          className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
           aria-label="Delete voice"
         >
-          {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+          {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
         </button>
       </div>
     </div>
