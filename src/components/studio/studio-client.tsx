@@ -29,6 +29,8 @@ export function StudioClient() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [tab, setTab] = useState<Tab>("canvas");
   const [text, setText] = useState("Hello world! [excited] Welcome to Klassiq-Klones.");
+  const [batchMode, setBatchMode] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
 
   const sortedVoices = [...(voices ?? [])];
   const selectedVoice = sortedVoices.find((v) => v.id === studio.voiceId);
@@ -87,6 +89,11 @@ export function StudioClient() {
     }
     if (studio.status === "generating") return;
 
+    if (batchMode) {
+      await generateBatch();
+      return;
+    }
+
     studio.resetGeneration();
     studio.setStatus("generating");
 
@@ -143,6 +150,74 @@ export function StudioClient() {
       const message = err instanceof Error ? err.message : "Generation failed";
       studio.setErrorMessage(message);
       toast(message, "error");
+    }
+  }
+
+  async function generateBatch() {
+    const lines = text
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) {
+      toast("Type at least one line to batch-generate", "error");
+      return;
+    }
+    if (lines.length > 20) {
+      toast("Batch is limited to 20 lines — trim your text", "info");
+      return;
+    }
+
+    studio.resetGeneration();
+    studio.setStatus("generating");
+    setBatchProgress({ done: 0, total: lines.length });
+
+    let succeeded = 0;
+    const failures: string[] = [];
+    for (let i = 0; i < lines.length; i++) {
+      setBatchProgress({ done: i, total: lines.length });
+      const payloadText = studio.tagMode ? lines[i] : stripTags(lines[i]);
+      try {
+        const res = await fetch("/api/tts/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: studio.strongEmotions && studio.tagMode ? intensifyTags(payloadText) : payloadText,
+            reference_id: selectedVoice?.id,
+            speed: studio.speed,
+            volume: studio.volume,
+            normalize_loudness: studio.normalizeLoudness,
+            normalize: studio.normalize,
+            model: studio.model,
+            variants: 1,
+            temperature: studio.expressiveness,
+          }),
+          signal: AbortSignal.timeout(300_000),
+        });
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({}));
+          throw new Error(json.error ?? "Generation failed");
+        }
+        succeeded++;
+      } catch (err) {
+        failures.push(err instanceof Error ? err.message : "Line failed");
+      }
+    }
+
+    setBatchProgress({ done: lines.length, total: lines.length });
+    studio.setStatus("idle");
+    generations.invalidate();
+
+    if (succeeded === 0) {
+      studio.setStatus("error");
+      studio.setErrorMessage(failures[0] ?? "All lines failed");
+      toast(failures[0] ?? "All lines failed", "error");
+    } else if (failures.length > 0) {
+      toast(`Generated ${succeeded} of ${lines.length} lines — ${failures.length} failed`, "info");
+    } else {
+      toast(
+        `Generated ${succeeded} ${succeeded === 1 ? "line" : "lines"} — find them in your history`,
+        "success"
+      );
     }
   }
 
@@ -384,18 +459,33 @@ export function StudioClient() {
 
           {tab === "canvas" && (
             <section className="glass-card rounded-2xl p-5">
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3 flex items-center justify-between gap-3">
                 <h2 className="font-semibold">Text Canvas</h2>
-                <span className="text-xs text-muted-foreground">{text.length} chars</span>
+                <div className="flex items-center gap-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                    Batch mode
+                    <Switch checked={batchMode} onCheckedChange={setBatchMode} />
+                  </label>
+                  <span className="text-xs text-muted-foreground">{text.length} chars</span>
+                </div>
               </div>
               <Textarea
                 ref={textareaRef}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Type the text you want to speak… Use [whisper], [excited], [laugh], [long pause] for expression."
+                placeholder={
+                  batchMode
+                    ? "One line = one audio file. Type each line on its own row…"
+                    : "Type the text you want to speak… Use [whisper], [excited], [laugh], [long pause] for expression."
+                }
                 className="min-h-[220px] text-base"
                 maxLength={5000}
               />
+              {batchMode && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Each line becomes its own generation in your history.
+                </p>
+              )}
               <div className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                 <Button
                   size="lg"
@@ -405,7 +495,13 @@ export function StudioClient() {
                   disabled={!canGenerate}
                   loading={studio.status === "generating"}
                 >
-                  {studio.status === "generating" ? "Generating 2 variants…" : "Generate 2 Variants"}
+                  {studio.status === "generating"
+                    ? batchMode && batchProgress
+                      ? `Generating line ${batchProgress.done + 1} of ${batchProgress.total}…`
+                      : "Generating 2 variants…"
+                    : batchMode
+                      ? `Generate Batch (${text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).length} lines)`
+                      : "Generate 2 Variants"}
                 </Button>
                 <Button
                   variant="outline"
@@ -438,7 +534,9 @@ export function StudioClient() {
             <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-muted/40 text-center">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
-                Synthesizing 2 variants on the free model…
+                {batchMode && batchProgress
+                  ? `Batch-generating line ${batchProgress.done + 1} of ${batchProgress.total}…`
+                  : "Synthesizing 2 variants on the free model…"}
               </p>
             </div>
           )}
@@ -474,7 +572,7 @@ export function StudioClient() {
             <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-center">
               <FileText className="h-8 w-8 text-muted-foreground/40" />
               <p className="text-sm text-muted-foreground">
-                Your 3 generated variants will appear here as waveforms.
+                Your 2 generated variants will appear here as waveforms.
               </p>
             </div>
           )}
