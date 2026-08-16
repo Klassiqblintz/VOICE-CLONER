@@ -8,14 +8,18 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  name      String?
-  email     String   @unique
-  image     String?
-  fishApiKey String?
-  createdAt DateTime @default(now())
-  voices    Voice[]
+  id          String   @id @default(uuid())
+  name        String?
+  email       String   @unique
+  image       String?
+  fishApiKey  String?
+  referralCode String? @unique
+  referredBy  String?
+  createdAt   DateTime @default(now())
+  voices      Voice[]
   generations Generation[]
+
+  @@index([referredBy])
 }
 
 model Voice {

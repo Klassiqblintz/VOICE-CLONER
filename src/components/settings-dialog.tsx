@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/store/toast";
+import { ReferralCard } from "@/components/referral-card";
 
 export function SettingsDialog({
   open,
@@ -124,6 +125,8 @@ export function SettingsDialog({
             Save key
           </Button>
         </div>
+
+        <ReferralCard />
       </div>
     </Dialog>
   );

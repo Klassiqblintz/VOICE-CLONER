@@ -1,8 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { randomBytes } from "node:crypto";
 import type { User } from "@/generated/prisma/client";
 
-export type AppUser = Pick<User, "id" | "name" | "email" | "image" | "fishApiKey">;
+export type AppUser = Pick<
+  User,
+  "id" | "name" | "email" | "image" | "fishApiKey" | "referralCode" | "referredBy"
+>;
 
 export class AuthError extends Error {
   constructor(message = "Unauthorized") {
@@ -24,7 +28,9 @@ export async function requireUser(): Promise<AppUser> {
 
   if (error || !user) throw new AuthError();
 
-  const profile = await prisma.user.upsert({
+  const ref = typeof user.user_metadata?.ref === "string" ? user.user_metadata.ref.trim() : "";
+
+  let profile = await prisma.user.upsert({
     where: { id: user.id },
     update: {
       email: user.email ?? "",
@@ -36,10 +42,35 @@ export async function requireUser(): Promise<AppUser> {
       email: user.email ?? "",
       name: user.user_metadata?.name ?? null,
       image: user.user_metadata?.avatar_url ?? user.user_metadata?.picture ?? null,
+      referralCode: generateReferralCode(),
     },
   });
 
+  if (!profile.referralCode) {
+    profile = await prisma.user.update({
+      where: { id: profile.id },
+      data: { referralCode: generateReferralCode() },
+    });
+  }
+
+  if (ref && !profile.referredBy) {
+    const referrer = await prisma.user.findUnique({
+      where: { referralCode: ref },
+      select: { id: true },
+    });
+    if (referrer && referrer.id !== profile.id) {
+      profile = await prisma.user.update({
+        where: { id: profile.id },
+        data: { referredBy: referrer.id },
+      });
+    }
+  }
+
   return profile;
+}
+
+function generateReferralCode(): string {
+  return `kx-${randomBytes(3).toString("hex")}`;
 }
 
 /**
