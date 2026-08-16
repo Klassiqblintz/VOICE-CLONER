@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mic, Trash2, Play, Pause, Loader2, Link2 } from "lucide-react";
+import { Mic, Trash2, Play, Pause, Loader2, Link2, Check } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { toast } from "@/store/toast";
 import { Badge } from "@/components/ui/badge";
@@ -12,10 +12,16 @@ export function VoiceCard({
   voice,
   onDelete,
   deleting,
+  selectMode = false,
+  selected = false,
+  onToggleSelect,
 }: {
   voice: Voice;
   onDelete: (id: string) => void;
   deleting: boolean;
+  selectMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
 }) {
   const [playing, setPlaying] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
@@ -62,9 +68,29 @@ export function VoiceCard({
   }
 
   return (
-    <div className="glass-card glass-card-hover rounded-2xl p-3">
+    <div
+      className={cn(
+        "glass-card glass-card-hover rounded-2xl p-3 transition-all",
+        selectMode && selected && "ring-2 ring-foreground",
+        selectMode && !selected && "opacity-70"
+      )}
+    >
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
+          {selectMode && (
+            <button
+              onClick={() => onToggleSelect?.(voice.id)}
+              className={cn(
+                "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors",
+                selected
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-card hover:border-foreground/40"
+              )}
+              aria-label={selected ? "Deselect voice" : "Select voice"}
+            >
+              {selected && <Check className="h-3.5 w-3.5" />}
+            </button>
+          )}
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground">
             <Mic className="h-4 w-4 text-background" />
           </span>
@@ -84,7 +110,8 @@ export function VoiceCard({
         </p>
       )}
 
-      <div className="flex items-center gap-1.5">
+      {!selectMode && (
+        <div className="flex items-center gap-1.5">
         <button
           onClick={togglePlay}
           disabled={loadingSample || voice.state !== "trained"}
@@ -145,6 +172,7 @@ export function VoiceCard({
           {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
         </button>
       </div>
+      )}
     </div>
   );
 }

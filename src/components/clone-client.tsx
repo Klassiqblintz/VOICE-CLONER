@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/store/toast";
 import { useVoices } from "@/hooks/use-voices";
 import type { UploadedSample } from "@/lib/client-storage";
-import { Loader2, Plus, Mic, MicOff, Info, X } from "lucide-react";
+import { Loader2, Plus, Mic, MicOff, Info, X, CheckSquare, Square, Download, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Tab = "clone" | "voices";
@@ -23,6 +23,80 @@ export function CloneClient() {
   const [cloning, setCloning] = useState(false);
   const [showQualityTip, setShowQualityTip] = useState(true);
   const [tab, setTab] = useState<Tab>("clone");
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+
+  const allSelected = (voices?.length ?? 0) > 0 && selected.size === (voices?.length ?? 0);
+
+  function toggleSelect(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function exitSelectMode() {
+    setSelectMode(false);
+    setSelected(new Set());
+  }
+
+  async function handleBulkDelete() {
+    if (selected.size === 0) return;
+    if (!confirm(`Delete ${selected.size} voice${selected.size > 1 ? "s" : ""}? This also removes their generation history and presets.`))
+      return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/voices/bulk-delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [...selected] }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(json.error ?? "Could not delete voices", "error");
+        return;
+      }
+      toast(`Deleted ${json.deleted} voice${json.deleted > 1 ? "s" : ""}`, "success");
+      exitSelectMode();
+      invalidate();
+    } catch {
+      toast("Network error while deleting", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleExport() {
+    if (selected.size === 0) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/voices/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [...selected] }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(json.error ?? "Could not export voices", "error");
+        return;
+      }
+      const blob = new Blob([JSON.stringify(json, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `klassiq-voices-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast(`Exported ${json.count} voice${json.count > 1 ? "s" : ""}`, "success");
+    } catch {
+      toast("Network error while exporting", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const handleAudioReady = useCallback((upload: UploadedSample | null) => {
     setSample(upload);
@@ -206,6 +280,53 @@ export function CloneClient() {
             {voices && <span className="text-xs text-muted-foreground">({voices.length})</span>}
           </h3>
 
+          {!isLoading && !isError && voices && voices.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              {selectMode ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setSelected(allSelected ? new Set() : new Set(voices.map((v) => v.id)))
+                    }
+                    disabled={busy}
+                  >
+                    {allSelected ? <Square className="mr-1.5 h-3.5 w-3.5" /> : <CheckSquare className="mr-1.5 h-3.5 w-3.5" />}
+                    {allSelected ? "Clear all" : "Select all"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleExport}
+                    disabled={busy || selected.size === 0}
+                  >
+                    <Download className="mr-1.5 h-3.5 w-3.5" />
+                    Export ({selected.size})
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={handleBulkDelete}
+                    loading={busy}
+                    disabled={selected.size === 0}
+                  >
+                    <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                    Delete ({selected.size})
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={exitSelectMode} disabled={busy}>
+                    Cancel
+                  </Button>
+                </>
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => setSelectMode(true)}>
+                  <CheckSquare className="mr-1.5 h-3.5 w-3.5" />
+                  Select multiple
+                </Button>
+              )}
+            </div>
+          )}
+
           {isLoading && (
             <div className="flex items-center justify-center py-16 text-muted-foreground">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading voices…
@@ -230,6 +351,9 @@ export function CloneClient() {
                   voice={voice}
                   onDelete={deleteVoice.mutate}
                   deleting={deleteVoice.isPending && deleteVoice.variables === voice.id}
+                  selectMode={selectMode}
+                  selected={selected.has(voice.id)}
+                  onToggleSelect={toggleSelect}
                 />
               ))}
             </div>
