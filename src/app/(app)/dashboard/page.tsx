@@ -3,6 +3,7 @@ import { Mic, SlidersHorizontal, ArrowRight } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { DashboardStats } from "@/components/dashboard-stats";
 import { ReferralCard } from "@/components/referral-card";
+import { ActivityCard } from "@/components/activity-card";
 
 export const metadata: Metadata = { title: "Dashboard — Klassik-Klones" };
 
@@ -81,7 +82,8 @@ export default async function DashboardPage() {
 
       <DashboardStats />
 
-      <div className="mt-10">
+      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+        <ActivityCard />
         <ReferralCard />
       </div>
       </div>
