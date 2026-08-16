@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Loader2, AlertTriangle, Wand2, Radio, Check, History, FileText, Download, Trash2, Play, Pause, SlidersHorizontal, Link2, Save } from "lucide-react";
+import { Loader2, AlertTriangle, Wand2, Radio, Check, History, FileText, Download, Trash2, Play, Pause, SlidersHorizontal, Link2, Save, RefreshCw } from "lucide-react";
 import { useStudio } from "@/store/studio";
 import { useVoices } from "@/hooks/use-voices";
 import { useGenerations, type Generation } from "@/hooks/use-generations";
@@ -816,6 +816,9 @@ function HistoryItem({ generation: g }: { generation: Generation }) {
   }
 
   const deleting = generations.deleteGeneration.isPending && generations.deleteGeneration.variables === g.id;
+  const regenerating =
+    generations.regenerateGeneration.isPending &&
+    generations.regenerateGeneration.variables === g.id;
   const variantRows = Array.from({ length: g.variantCount }, (_, i) => i);
 
   return (
@@ -839,6 +842,26 @@ function HistoryItem({ generation: g }: { generation: Generation }) {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            onClick={() =>
+              generations.regenerateGeneration.mutate(g.id, {
+                onSuccess: (data) =>
+                  toast(`Regenerated — ${data.added} new ${data.added === 1 ? "variant" : "variants"} added`, "success"),
+                onError: (e) =>
+                  toast(e instanceof Error ? e.message : "Regeneration failed", "error"),
+              })
+            }
+            disabled={regenerating}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-foreground/40 hover:bg-muted hover:text-foreground disabled:opacity-50"
+            aria-label="Regenerate audio"
+            title="Generate 2 new variants from the same text"
+          >
+            {regenerating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
+          </button>
           <button
             onClick={async () => {
               try {

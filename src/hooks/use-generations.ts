@@ -74,7 +74,21 @@ export function useGenerations() {
     },
   });
 
+  const regenerateGeneration = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/generations/${id}/regenerate`, { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "Failed to regenerate");
+      return json as { id: string; variantCount: number; added: number };
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData<Generation[]>(["generations"], (old) =>
+        old?.map((g) => (g.id === data.id ? { ...g, variantCount: data.variantCount } : g)) ?? []
+      );
+    },
+  });
+
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["generations"] });
 
-  return { ...query, selectVariant, deleteGeneration, clearHistory, invalidate };
+  return { ...query, selectVariant, deleteGeneration, clearHistory, regenerateGeneration, invalidate };
 }
