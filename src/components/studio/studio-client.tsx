@@ -481,9 +481,37 @@ export function StudioClient() {
 
           {tab === "history" && (
             <section className="glass-card rounded-2xl p-5">
-              <h2 className="mb-4 flex items-center gap-2 font-semibold">
-                <History className="h-4 w-4 text-muted-foreground" /> Generation History
-              </h2>
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2 font-semibold">
+                  <History className="h-4 w-4 text-muted-foreground" /> Generation History
+                </h2>
+                {generations.data && generations.data.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Delete ALL generations? This removes your entire history and its audio permanently."
+                        )
+                      ) {
+                        generations.clearHistory.mutate(undefined, {
+                          onSuccess: () => toast("Generation history cleared", "success"),
+                        });
+                      }
+                    }}
+                    disabled={generations.clearHistory.isPending}
+                    className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    {generations.clearHistory.isPending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                    Delete all
+                  </Button>
+                )}
+              </div>
 
               {generations.isLoading && (
                 <div className="flex items-center justify-center py-16 text-muted-foreground">

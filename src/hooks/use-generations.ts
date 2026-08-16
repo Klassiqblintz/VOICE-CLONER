@@ -62,7 +62,19 @@ export function useGenerations() {
     },
   });
 
+  const clearHistory = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/generations", { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "Failed to clear history");
+      return json;
+    },
+    onSuccess: () => {
+      queryClient.setQueryData<Generation[]>(["generations"], () => []);
+    },
+  });
+
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["generations"] });
 
-  return { ...query, selectVariant, deleteGeneration, invalidate };
+  return { ...query, selectVariant, deleteGeneration, clearHistory, invalidate };
 }
