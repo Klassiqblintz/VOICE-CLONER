@@ -11,6 +11,9 @@ import { toast } from "@/store/toast";
 import { useVoices } from "@/hooks/use-voices";
 import type { UploadedSample } from "@/lib/client-storage";
 import { Loader2, Plus, Mic, MicOff, Info, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type Tab = "clone" | "voices";
 
 export function CloneClient() {
   const { data: voices, isLoading, isError, deleteVoice, invalidate } = useVoices();
@@ -19,6 +22,7 @@ export function CloneClient() {
   const [description, setDescription] = useState("");
   const [cloning, setCloning] = useState(false);
   const [showQualityTip, setShowQualityTip] = useState(true);
+  const [tab, setTab] = useState<Tab>("clone");
 
   const handleAudioReady = useCallback((upload: UploadedSample | null) => {
     setSample(upload);
@@ -57,6 +61,7 @@ export function CloneClient() {
       setSample(null);
       setTitle("");
       setDescription("");
+      setTab("voices");
       invalidate();
     } catch {
       toast("Network error while cloning", "error");
@@ -103,10 +108,47 @@ export function CloneClient() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-5">
-          <AudioRecorder onAudioReady={handleAudioReady} />
-          <UploadZone onAudioReady={handleAudioReady} />
+      <div className="mb-6 flex gap-1 rounded-xl border border-border bg-muted/60 p-1">
+        <button
+          onClick={() => setTab("clone")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors",
+            tab === "clone"
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          <Plus className="h-4 w-4" /> Clone a Voice
+        </button>
+        <button
+          onClick={() => setTab("voices")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors",
+            tab === "voices"
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          <Mic className="h-4 w-4" /> Your Voices
+          {voices && voices.length > 0 && (
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                tab === "voices" ? "bg-background/20 text-background" : "bg-muted text-muted-foreground"
+              )}
+            >
+              {voices.length}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {tab === "clone" && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-5">
+            <AudioRecorder onAudioReady={handleAudioReady} />
+            <UploadZone onAudioReady={handleAudioReady} />
+          </div>
 
           <div className="glass-card rounded-2xl p-5">
             <h3 className="mb-4 flex items-center gap-2 font-medium">
@@ -155,7 +197,9 @@ export function CloneClient() {
             </div>
           </div>
         </div>
+      )}
 
+      {tab === "voices" && (
         <div className="glass-card min-h-[400px] rounded-2xl p-4">
           <h3 className="mb-3 flex items-center gap-2 font-medium">
             <Mic className="h-4 w-4 text-muted-foreground" /> Your Voices
@@ -179,7 +223,7 @@ export function CloneClient() {
             </div>
           )}
           {!isLoading && !isError && voices && voices.length > 0 && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {voices.map((voice) => (
                 <VoiceCard
                   key={voice.id}
@@ -191,7 +235,7 @@ export function CloneClient() {
             </div>
           )}
         </div>
-      </div>
+      )}
     </main>
   );
 }
