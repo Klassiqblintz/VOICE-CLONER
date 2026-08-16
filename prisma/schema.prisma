@@ -18,8 +18,29 @@ model User {
   createdAt   DateTime @default(now())
   voices      Voice[]
   generations Generation[]
+  presets     Preset[]
 
   @@index([referredBy])
+}
+
+model Preset {
+  id               String   @id @default(uuid())
+  userId           String
+  name             String
+  voiceId          String
+  model            String   @default("s2.1-pro-free")
+  speed            Float    @default(1)
+  volume           Float    @default(0)
+  normalizeLoudness Boolean @default(true)
+  normalize        Boolean  @default(true)
+  tagMode          Boolean  @default(true)
+  strongEmotions   Boolean  @default(false)
+  expressiveness   Float    @default(0.7)
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Voice {

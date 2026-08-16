@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, ShieldCheck } from "lucide-react";
+import { KeyRound, ShieldCheck, Save, Trash2, Loader2 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/store/toast";
 import { ReferralCard } from "@/components/referral-card";
+import { usePresets } from "@/hooks/use-presets";
 
 export function SettingsDialog({
   open,
@@ -22,6 +23,7 @@ export function SettingsDialog({
   const [hasKey, setHasKey] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const presets = usePresets();
 
   const checking = !loaded;
 
@@ -127,6 +129,50 @@ export function SettingsDialog({
         </div>
 
         <ReferralCard />
+
+        {presets.data && presets.data.length > 0 && (
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <Save className="h-4 w-4 text-muted-foreground" />
+              Voice presets
+            </Label>
+            <div className="space-y-2">
+              {presets.data.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{p.name}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      speed {p.speed} · expressiveness {p.expressiveness}
+                      {p.strongEmotions ? " · strong emotions" : ""}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() =>
+                      presets.deletePreset.mutate(p.id, {
+                        onSuccess: () => toast(`Preset "${p.name}" deleted`, "success"),
+                        onError: (e) =>
+                          toast(e instanceof Error ? e.message : "Failed to delete preset", "error"),
+                      })
+                    }
+                    disabled={presets.deletePreset.isPending}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                    aria-label={`Delete preset ${p.name}`}
+                  >
+                    {presets.deletePreset.isPending &&
+                    presets.deletePreset.variables === p.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </Dialog>
   );

@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Loader2, AlertTriangle, Wand2, Radio, Check, History, FileText, Download, Trash2, Play, Pause, SlidersHorizontal, Link2 } from "lucide-react";
+import { Loader2, AlertTriangle, Wand2, Radio, Check, History, FileText, Download, Trash2, Play, Pause, SlidersHorizontal, Link2, Save } from "lucide-react";
 import { useStudio } from "@/store/studio";
 import { useVoices } from "@/hooks/use-voices";
 import { useGenerations, type Generation } from "@/hooks/use-generations";
+import { usePresets, type Preset } from "@/hooks/use-presets";
 import { stripTags } from "@/lib/tags";
 import { intensifyTags } from "@/lib/tags";
 import { autoTag } from "@/lib/auto-tag";
@@ -43,11 +44,13 @@ export function StudioClient() {
   const studio = useStudio();
   const { data: voices, isLoading: voicesLoading } = useVoices();
   const generations = useGenerations();
+  const presets = usePresets();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [tab, setTab] = useState<Tab>("canvas");
   const [text, setText] = useState("Hello world! [excited] Welcome to Klassiq-Klones.");
   const [batchMode, setBatchMode] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
+  const [presetName, setPresetName] = useState("");
 
   const sortedVoices = [...(voices ?? [])];
   const selectedVoice = sortedVoices.find((v) => v.id === studio.voiceId);
@@ -258,6 +261,54 @@ export function StudioClient() {
       generations.selectVariant.mutate({ id: studio.generationId, variant: index });
     }
     toast(`Variant ${index + 1} saved as your best`, "success");
+  }
+
+  function applyPreset(p: Preset) {
+    studio.setAll({
+      voiceId: p.voiceId,
+      model: p.model as "s2.1-pro" | "s2.1-pro-free",
+      speed: p.speed,
+      volume: p.volume,
+      normalizeLoudness: p.normalizeLoudness,
+      normalize: p.normalize,
+      tagMode: p.tagMode,
+      strongEmotions: p.strongEmotions,
+      expressiveness: p.expressiveness,
+    });
+    toast(`Preset "${p.name}" applied`, "success");
+  }
+
+  function savePreset() {
+    if (!presetName.trim()) {
+      toast("Name your preset first", "error");
+      return;
+    }
+    if (!studio.voiceId) {
+      toast("Select a voice before saving a preset", "error");
+      return;
+    }
+    presets.savePreset.mutate(
+      {
+        name: presetName.trim(),
+        voiceId: studio.voiceId,
+        model: studio.model,
+        speed: studio.speed,
+        volume: studio.volume,
+        normalizeLoudness: studio.normalizeLoudness,
+        normalize: studio.normalize,
+        tagMode: studio.tagMode,
+        strongEmotions: studio.strongEmotions,
+        expressiveness: studio.expressiveness,
+      },
+      {
+        onSuccess: (p) => {
+          setPresetName("");
+          toast(`Preset "${p.name}" saved`, "success");
+        },
+        onError: (e) =>
+          toast(e instanceof Error ? e.message : "Failed to save preset", "error"),
+      }
+    );
   }
 
   const canGenerate =
@@ -487,6 +538,59 @@ export function StudioClient() {
               )}
             </button>
           </div>
+
+          {tab === "canvas" && (
+            <section className="glass-card rounded-2xl p-5">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2 font-semibold">
+                  <Save className="h-4 w-4 text-muted-foreground" /> Presets
+                </h2>
+                <span className="text-xs text-muted-foreground">
+                  {presets.data?.length ?? 0}/20
+                </span>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Select
+                  value=""
+                  onChange={(e) => {
+                    const p = presets.data?.find((x) => x.id === e.target.value);
+                    if (p) applyPreset(p);
+                  }}
+                  disabled={presets.isLoading || presets.data?.length === 0}
+                >
+                  <option value="">
+                    {presets.isLoading
+                      ? "Loading presets…"
+                      : presets.data?.length === 0
+                        ? "No presets yet — save one below"
+                        : "Load a preset…"}
+                  </option>
+                  {presets.data?.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Select>
+                <div className="flex gap-2">
+                  <Input
+                    value={presetName}
+                    onChange={(e) => setPresetName(e.target.value)}
+                    placeholder="Preset name…"
+                    maxLength={60}
+                    className="flex-1"
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={savePreset}
+                    loading={presets.savePreset.isPending}
+                    disabled={presets.savePreset.isPending}
+                  >
+                    <Save className="h-4 w-4" /> Save
+                  </Button>
+                </div>
+              </div>
+            </section>
+          )}
 
           {tab === "canvas" && (
             <section className="glass-card rounded-2xl p-5">
