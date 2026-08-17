@@ -9,6 +9,7 @@ import { usePresets, type Preset } from "@/hooks/use-presets";
 import { stripTags } from "@/lib/tags";
 import { intensifyTags } from "@/lib/tags";
 import { autoTag } from "@/lib/auto-tag";
+import { mergeSegments } from "@/lib/merge-audio";
 import { toast } from "@/store/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,7 +51,10 @@ export function StudioClient() {
   const [text, setText] = useState("Hello world! [excited] Welcome to Klassiq-Klones.");
   const [batchMode, setBatchMode] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
+  const [keepSeparate, setKeepSeparate] = useState(false);
+  const [merging, setMerging] = useState(false);
   const [presetName, setPresetName] = useState("");
+  const [selectedPresetId, setSelectedPresetId] = useState("");
 
   const sortedVoices = [...(voices ?? [])];
   const selectedVoice = sortedVoices.find((v) => v.id === studio.voiceId);
@@ -197,6 +201,7 @@ export function StudioClient() {
 
     let succeeded = 0;
     const failures: string[] = [];
+    const segmentIds: string[] = [];
     for (let i = 0; i < script.length; i++) {
       setBatchProgress({ done: i, total: script.length });
       const segment = script[i];
@@ -231,6 +236,8 @@ export function StudioClient() {
           const json = await res.json().catch(() => ({}));
           throw new Error(json.error ?? "Generation failed");
         }
+        const json = await res.json();
+        if (typeof json.generationId === "string") segmentIds.push(json.generationId);
         succeeded++;
       } catch (err) {
         failures.push(err instanceof Error ? err.message : "Segment failed");
@@ -245,13 +252,80 @@ export function StudioClient() {
       studio.setStatus("error");
       studio.setErrorMessage(failures[0] ?? "All segments failed");
       toast(failures[0] ?? "All segments failed", "error");
-    } else if (failures.length > 0) {
+      return;
+    }
+
+    if (!keepSeparate && segmentIds.length > 0) {
+      await mergeBatch(segmentIds, succeeded, failures);
+      return;
+    }
+
+    if (failures.length > 0) {
       toast(`Generated ${succeeded} of ${script.length} segments — ${failures.length} failed`, "info");
     } else {
       toast(
         `Generated ${succeeded} ${succeeded === 1 ? "segment" : "segments"} — find them in your history`,
         "success"
       );
+    }
+  }
+
+  async function mergeBatch(segmentIds: string[], succeeded: number, failures: string[]) {
+    setMerging(true);
+    try {
+      const blobs: Blob[] = [];
+      for (const id of segmentIds) {
+        const res = await fetch(`/api/generations/${id}/audio?variant=0`);
+        if (!res.ok) throw new Error("Could not download a segment for merging");
+        blobs.push(await res.blob());
+      }
+
+      const merged = await mergeSegments(blobs);
+
+      const prepare = await fetch("/api/generations/combine", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ segmentIds, text, voiceId: studio.voiceId }),
+      });
+      const prepareJson = await prepare.json().catch(() => ({}));
+      if (!prepare.ok) throw new Error(prepareJson.error ?? "Could not prepare the merge");
+
+      const upload = await fetch(prepareJson.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": merged.mime },
+        body: merged.blob,
+        signal: AbortSignal.timeout(300_000),
+      });
+      if (!upload.ok) throw new Error("Could not upload the merged audio");
+
+      const commit = await fetch("/api/generations/combine/commit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          path: prepareJson.path,
+          segmentIds,
+          text,
+          voiceId: studio.voiceId,
+          model: studio.model,
+        }),
+      });
+      const commitJson = await commit.json().catch(() => ({}));
+      if (!commit.ok) throw new Error(commitJson.error ?? "Could not finalize the merge");
+
+      generations.invalidate();
+      toast(
+        failures.length > 0
+          ? `Combined ${succeeded} of ${succeeded + failures.length} segments into one ${merged.extension.toUpperCase()} — ${failures.length} failed`
+          : `Combined ${succeeded} ${succeeded === 1 ? "segment" : "segments"} into a single ${merged.extension.toUpperCase()}`,
+        "success"
+      );
+    } catch (err) {
+      toast(
+        err instanceof Error ? `${err.message} — keeping separate files` : "Merge failed — keeping separate files",
+        "info"
+      );
+    } finally {
+      setMerging(false);
     }
   }
 
@@ -275,7 +349,20 @@ export function StudioClient() {
       strongEmotions: p.strongEmotions,
       expressiveness: p.expressiveness,
     });
+    setSelectedPresetId(p.id);
     toast(`Preset "${p.name}" applied`, "success");
+  }
+
+  function handleDeletePreset(id: string, name: string) {
+    if (confirm(`Delete preset "${name}"?`)) {
+      presets.deletePreset.mutate(id, {
+        onSuccess: () => {
+          toast(`Preset "${name}" deleted`, "success");
+          setSelectedPresetId((cur) => (cur === id ? "" : cur));
+        },
+        onError: () => toast("Could not delete preset", "error"),
+      });
+    }
   }
 
   function savePreset() {
@@ -550,27 +637,76 @@ export function StudioClient() {
                 </span>
               </div>
               <div className="flex flex-col gap-2">
-                <Select
-                  value=""
-                  onChange={(e) => {
-                    const p = presets.data?.find((x) => x.id === e.target.value);
-                    if (p) applyPreset(p);
-                  }}
-                  disabled={presets.isLoading || presets.data?.length === 0}
-                >
-                  <option value="">
-                    {presets.isLoading
-                      ? "Loading presets…"
-                      : presets.data?.length === 0
-                        ? "No presets yet — save one below"
-                        : "Load a preset…"}
-                  </option>
-                  {presets.data?.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
+                <div className="flex gap-2">
+                  <Select
+                    value={selectedPresetId}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      setSelectedPresetId(id);
+                      const p = presets.data?.find((x) => x.id === id);
+                      if (p) applyPreset(p);
+                    }}
+                    disabled={presets.isLoading || presets.data?.length === 0}
+                    className="flex-1"
+                  >
+                    <option value="">
+                      {presets.isLoading
+                        ? "Loading presets…"
+                        : presets.data?.length === 0
+                          ? "No presets yet — save one below"
+                          : "Load a preset…"}
                     </option>
-                  ))}
-                </Select>
+                    {presets.data?.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </Select>
+                  {selectedPresetId && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        const p = presets.data?.find((x) => x.id === selectedPresetId);
+                        if (p) handleDeletePreset(p.id, p.name);
+                      }}
+                      loading={presets.deletePreset.isPending}
+                      disabled={presets.deletePreset.isPending}
+                      title="Delete the selected preset"
+                      aria-label="Delete the selected preset"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+                {presets.data && presets.data.length > 0 && (
+                  <div className="max-h-40 space-y-1 overflow-y-auto">
+                    {presets.data.map((p) => (
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-1.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => applyPreset(p)}
+                          className="min-w-0 flex-1 truncate text-left text-xs font-medium hover:text-foreground"
+                        >
+                          {p.name}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePreset(p.id, p.name)}
+                          disabled={presets.deletePreset.isPending}
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                          aria-label={`Delete preset ${p.name}`}
+                          title={`Delete preset ${p.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <Input
                     value={presetName}
@@ -601,6 +737,12 @@ export function StudioClient() {
                     Batch mode
                     <Switch checked={batchMode} onCheckedChange={setBatchMode} />
                   </label>
+                  {batchMode && (
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                      Keep separate files
+                      <Switch checked={keepSeparate} onCheckedChange={setKeepSeparate} />
+                    </label>
+                  )}
                   <span className="text-xs text-muted-foreground">{text.length} chars</span>
                 </div>
               </div>
@@ -618,9 +760,19 @@ export function StudioClient() {
               />
               {batchMode && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Each line becomes its own generation. Start a line with{" "}
-                  <code className="rounded bg-muted px-1 py-0.5">[voice: Name]</code> to switch
-                  voices in a script.
+                  {keepSeparate ? (
+                    <>
+                      Each line becomes its own generation. Start a line with{" "}
+                      <code className="rounded bg-muted px-1 py-0.5">[voice: Name]</code> to switch
+                      voices in a script.
+                    </>
+                  ) : (
+                    <>
+                      Lines are combined into a single MP3. Start a line with{" "}
+                      <code className="rounded bg-muted px-1 py-0.5">[voice: Name]</code> to switch
+                      voices in a script.
+                    </>
+                  )}
                 </p>
               )}
               <div className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
@@ -629,22 +781,26 @@ export function StudioClient() {
                   variant="brand"
                   className="w-full sm:flex-1"
                   onClick={generate}
-                  disabled={!canGenerate}
-                  loading={studio.status === "generating"}
+                  disabled={!canGenerate || merging}
+                  loading={studio.status === "generating" || merging}
                 >
-                  {studio.status === "generating"
-                    ? batchMode && batchProgress
-                      ? `Generating line ${batchProgress.done + 1} of ${batchProgress.total}…`
-                      : "Generating 2 variants…"
-                    : batchMode
-                      ? `Generate Batch (${text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).length} lines)`
-                      : "Generate 2 Variants"}
+                  {studio.status === "generating" || merging ? (
+                    merging
+                      ? "Merging audio…"
+                      : batchMode && batchProgress
+                        ? `Generating line ${batchProgress.done + 1} of ${batchProgress.total}…`
+                        : "Generating 2 variants…"
+                  ) : batchMode ? (
+                    `Generate Batch (${text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).length} lines${keepSeparate ? "" : " → 1 MP3"})`
+                  ) : (
+                    "Generate 2 Variants"
+                  )}
                 </Button>
                 <Button
                   variant="outline"
                   size="lg"
                   onClick={handleAutoTag}
-                  disabled={!text.trim() || studio.status === "generating"}
+                  disabled={!text.trim() || studio.status === "generating" || merging}
                   title="Scan the text and insert emotion + pause tags automatically"
                 >
                   <Wand2 className="h-4 w-4" /> Auto-Tag
@@ -652,6 +808,7 @@ export function StudioClient() {
                 <Button
                   variant="outline"
                   size="lg"
+                  disabled={merging}
                   onClick={() => {
                     setText("");
                     textareaRef.current?.focus();
@@ -667,13 +824,15 @@ export function StudioClient() {
             </section>
           )}
 
-          {tab === "canvas" && studio.status === "generating" && (
+          {tab === "canvas" && (studio.status === "generating" || merging) && (
             <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-muted/40 text-center">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
-                {batchMode && batchProgress
-                  ? `Batch-generating line ${batchProgress.done + 1} of ${batchProgress.total}…`
-                  : "Synthesizing 2 variants on the free model…"}
+                {merging
+                  ? "Combining segments into one audio…"
+                  : batchMode && batchProgress
+                    ? `Batch-generating line ${batchProgress.done + 1} of ${batchProgress.total}…`
+                    : "Synthesizing 2 variants on the free model…"}
               </p>
             </div>
           )}
