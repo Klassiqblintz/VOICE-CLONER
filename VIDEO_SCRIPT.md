@@ -56,13 +56,13 @@
 
 ## Scene 5 — Studio: Batch Mode & Multi-Voice Scripts (3:10–4:25)
 
-**On screen:** Go to Studio. Select a voice. Type a few lines, flip Batch mode on, hit Generate, watch the "Generating line X of Y" progress.
+**On screen:** Go to Studio. Select a voice. Type a few lines, flip Batch mode on, hit Generate, watch the "Generating line X of Y" progress, then the "Merging audio…" stage. Show the combined MP3 playing in history.
 
-**VO:** "Now the Studio. This is where the magic happens. Say you have a whole script — flip on Batch mode and paste multiple lines. Each line becomes its own audio file, generated one after another — up to twenty lines in a single run."
+**VO:** "Now the Studio. This is where the magic happens. Say you have a whole script — flip on Batch mode and paste multiple lines. Each line is generated one after another, up to twenty lines in a single run. And then the best part: everything is combined into a single MP3. One file, the full interaction, with a short pause between lines — perfect for a podcast or a full narration. Prefer separate files? Just flip the Keep separate files switch."
 
 **On screen:** Show a script with `[voice: Sarah]` and `[voice: Mike]` markers. Run it.
 
-**VO:** "And here's the cool part — multi-voice scripts. Just tag any line with `[voice: name]`, and it's read by that voice instead. Lines without a tag use your selected voice. This turns the Studio into a podcast generator — write a two-person dialogue, hit generate, done."
+**VO:** "And here's the cool part — multi-voice scripts. Tag any line with `[voice: name]`, and it's read by that voice instead. Lines without a tag use your selected voice. So write a two-person dialogue, hit generate, and you get one complete conversation, ready to share."
 
 ---
 

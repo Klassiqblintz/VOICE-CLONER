@@ -52,11 +52,13 @@ Everything new on the platform, where to find it, and how to use it. Live at **w
 **How to use:**
 
 1. Turn **Batch mode** on.
-2. Write one line per paragraph — each line becomes its own audio file.
+2. Write one line per paragraph — each line becomes a segment of your audio.
 3. Click Generate. Lines are processed one by one (up to **20 lines**), with a "Generating line X of Y…" progress indicator.
-4. Each line lands in Generation History as its own entry.
+4. When all lines are done, they're **combined into a single MP3** — one file of the full interaction, with a short pause between lines. It lands in Generation History as one clean entry.
 
-**Great for:** voiceovers, YouTube scripts, ad reads, multi-paragraph narration — anything that would otherwise need 20 separate clicks.
+**Great for:** voiceovers, podcast dialogues, ad reads, multi-paragraph narration — a whole script in one run and one file.
+
+**Prefer separate files?** Flip the **"Keep separate files"** switch next to Batch mode — each line then becomes its own history entry instead.
 
 ---
 
@@ -74,6 +76,7 @@ Welcome back after the break.
 
 - Lines **without** a marker use the voice selected at the top of the Studio.
 - Voice names match your clones by title, case-insensitively.
+- With merge on (default), the whole dialogue comes out as **one combined MP3** — a complete conversation in a single file.
 
 **Great for:** podcast dialogues, character scenes, two-person reads.
 
