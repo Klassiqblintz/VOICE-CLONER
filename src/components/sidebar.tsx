@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   AudioLines,
 Bot,
+  Clapperboard,
   FileImage,
   FileText,
   Images,
@@ -43,6 +44,7 @@ const navItems = [
   { href: "/transcribe", label: "Transcribe", icon: FileText },
   { href: "/bg-remover", label: "BG Remover", icon: Zap },
   { href: "/image-to-text", label: "Image to Text", icon: ScanText },
+  { href: "/media-converter", label: "Media Converter", icon: Clapperboard },
   { href: "/compressor", label: "Compressor", icon: Shrink },
   { href: "/ai-chat", label: "AI Chat", icon: Bot },
 ];
