@@ -1,0 +1,376 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  Download,
+  FileArchive,
+  ImageDown,
+  Loader2,
+  Shrink,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "@/store/toast";
+import { cn } from "@/lib/utils";
+import {
+  DEFAULT_CONFIG,
+  FORMAT_OPTIONS,
+  MAX_DIM_OPTIONS,
+  compressFile,
+  downloadAll,
+  downloadFile,
+  formatBytes,
+  outputFileName,
+  savedPercent,
+  type CompressConfig,
+  type OutputFormat,
+} from "@/lib/image-compressor-engine";
+
+interface QueueItem {
+  id: number;
+  file: File;
+  previewUrl: string;
+  status: "queued" | "compressing" | "done" | "error";
+  progress: number;
+  result?: File;
+  error?: string;
+}
+
+let idCounter = 0;
+
+export function ImageCompressor() {
+  const [items, setItems] = useState<QueueItem[]>([]);
+  const [config, setConfig] = useState<CompressConfig>(DEFAULT_CONFIG);
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0);
+  const [dragging, setDragging] = useState(false);
+
+  const addFiles = useCallback((fileList: FileList | File[] | null) => {
+    if (!fileList) return;
+    const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+    if (files.length === 0) {
+      toast("Only image files are supported", "error");
+      return;
+    }
+    setItems((prev) => [
+      ...prev,
+      ...files.map((file) => ({
+        id: ++idCounter,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        status: "queued" as const,
+        progress: 0,
+      })),
+    ]);
+  }, []);
+
+  const removeItem = useCallback((id: number) => {
+    setItems((prev) => {
+      const item = prev.find((i) => i.id === id);
+      if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      return prev.filter((i) => i.id !== id);
+    });
+  }, []);
+
+  const clearAll = useCallback(() => {
+    setItems((prev) => {
+      prev.forEach((i) => i.previewUrl && URL.revokeObjectURL(i.previewUrl));
+      return [];
+    });
+  }, []);
+
+  const updateItem = useCallback((id: number, patch: Partial<QueueItem>) => {
+    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  }, []);
+
+  const compressAll = useCallback(async () => {
+    const queue = items.filter((i) => i.status === "queued" || i.status === "error");
+    if (queue.length === 0) {
+      toast("Add some images first", "info");
+      return;
+    }
+    setBusy(true);
+    try {
+      for (const item of queue) {
+        updateItem(item.id, { status: "compressing", progress: 0, error: undefined });
+        try {
+          const result = await compressFile(item.file, config, (p) =>
+            updateItem(item.id, { progress: Math.round(p) })
+          );
+          updateItem(item.id, { status: "done", progress: 100, result });
+        } catch (err) {
+          updateItem(item.id, {
+            status: "error",
+            error: err instanceof Error ? err.message : "Compression failed",
+          });
+        }
+      }
+      const doneCount = queue.filter((i) => i.status !== "error").length;
+      toast(`Compressed ${doneCount} image${doneCount === 1 ? "" : "s"}`, "success");
+    } finally {
+      setBusy(false);
+    }
+  }, [items, config, updateItem]);
+
+  const doneItems = items.filter((i) => i.status === "done" && i.result);
+  const pendingCount = items.filter((i) => i.status !== "done").length;
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,360px)_1fr]">
+      <div className="glass-card rounded-2xl p-5 space-y-5">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label>Target max size</Label>
+            <span className="text-xs text-muted-foreground tabular-nums">{config.maxSizeMB.toFixed(1)} MB</span>
+          </div>
+          <Slider
+            min={0.1}
+            max={10}
+            step={0.1}
+            value={config.maxSizeMB}
+            onValueChange={(v) => setConfig((c) => ({ ...c, maxSizeMB: v }))}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="ic-resize">Resize</Label>
+          <Select
+            id="ic-resize"
+            value={String(config.maxWidthOrHeight)}
+            onChange={(e) =>
+              setConfig((c) => ({ ...c, maxWidthOrHeight: Number(e.target.value) }))
+            }
+          >
+            {MAX_DIM_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="ic-format">Output format</Label>
+          <Select
+            id="ic-format"
+            value={config.format}
+            onChange={(e) => setConfig((c) => ({ ...c, format: e.target.value as OutputFormat }))}
+          >
+            {FORMAT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label>Quality</Label>
+            <span className="text-xs text-muted-foreground tabular-nums">{Math.round(config.quality * 100)}%</span>
+          </div>
+          <Slider
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={config.quality}
+            onValueChange={(v) => setConfig((c) => ({ ...c, quality: v }))}
+          />
+        </div>
+
+        <div className="flex items-center justify-between">
+          <Label>Keep resolution</Label>
+          <Switch
+            checked={config.keepResolution}
+            onCheckedChange={(v) => setConfig((c) => ({ ...c, keepResolution: v }))}
+          />
+        </div>
+
+        <div
+          className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-8 text-center transition-colors"
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={(e) => {
+            e.preventDefault();
+            dragDepth.current = Math.max(0, dragDepth.current - 1);
+            if (dragDepth.current === 0) setDragging(false);
+          }}
+          onDragEnter={(e) => {
+            e.preventDefault();
+            dragDepth.current += 1;
+            setDragging(true);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            dragDepth.current = 0;
+            setDragging(false);
+            addFiles(e.dataTransfer.files);
+          }}
+        >
+          <Upload className={cn("h-8 w-8", dragging ? "text-accent" : "text-muted-foreground")} />
+          <p className="text-sm text-muted-foreground">
+            Drop images here or{" "}
+            <button
+              type="button"
+              className="font-medium text-foreground underline underline-offset-2"
+              onClick={() => inputRef.current?.click()}
+            >
+              browse
+            </button>
+          </p>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => addFiles(e.target.files)}
+          />
+        </div>
+
+        <Button
+          type="button"
+          className="w-full"
+          onClick={compressAll}
+          loading={busy}
+          disabled={items.length === 0}
+        >
+          <Shrink className="h-4 w-4" />
+          {busy ? "Compressing…" : `Compress ${items.length} image${items.length === 1 ? "" : "s"}`}
+        </Button>
+
+        {doneItems.length > 0 && (
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            disabled={busy}
+            onClick={() => downloadAll(doneItems.map((i) => i.result!))}
+          >
+            <Download className="h-4 w-4" />
+            Download all ({doneItems.length})
+          </Button>
+        )}
+
+        <p className="text-center text-xs text-muted-foreground">
+          Compression runs entirely in your browser — images never leave your device.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        {items.length === 0 ? (
+          <div className="glass-card flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
+            <ImageDown className="h-10 w-10 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">
+              Add images to compress. Batch, resize, convert and shrink — all locally.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-muted-foreground">
+                {items.length} image{items.length === 1 ? "" : "s"}
+                {pendingCount > 0 && ` — ${pendingCount} pending`}
+              </p>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-destructive"
+              >
+                <Trash2 className="h-4 w-4" />
+                Clear all
+              </button>
+            </div>
+            {items.map((item) => (
+              <div
+                key={item.id}
+                className="glass-card flex items-center gap-4 rounded-2xl p-3"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.previewUrl}
+                  alt={item.file.name}
+                  className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover"
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="truncate text-sm font-medium text-foreground">{item.file.name}</p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <span>{formatBytes(item.file.size)}</span>
+                    {item.result && (
+                      <>
+                        <span className="text-muted-foreground/60">→</span>
+                        <span className="text-accent">{formatBytes(item.result.size)}</span>
+                        <span className="font-medium text-emerald-600">
+                          −{savedPercent(item.file.size, item.result.size)}%
+                        </span>
+                      </>
+                    )}
+                    {item.status === "error" && (
+                      <span className="text-destructive">{item.error}</span>
+                    )}
+                  </div>
+                  {item.status === "compressing" && (
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-accent transition-all duration-200"
+                        style={{ width: `${item.progress}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {item.status === "done" && item.result && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          downloadFile(item.result!);
+                          toast("Downloaded", "success");
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted"
+                        aria-label="Download compressed image"
+                      >
+                        <Download className="h-4 w-4" />
+                      </button>
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                    </>
+                  )}
+                  {item.status === "compressing" && (
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                  )}
+                  {item.status === "error" && (
+                    <X className="h-5 w-5 text-destructive" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeItem(item.id)}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                    aria-label="Remove"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {doneItems.length > 0 && (
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <FileArchive className="h-4 w-4" />
+                Compressed files are saved as “{outputFileName("image.jpg", config.format)}” style names.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

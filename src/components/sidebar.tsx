@@ -12,6 +12,9 @@ import {
   AudioLines,
   Bot,
   Images,
+  QrCode,
+  Shrink,
+  Scissors,
   LogOut,
   Menu,
   X,
@@ -30,6 +33,9 @@ const navItems = [
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
   { href: "/visualizer", label: "Visualizer", icon: AudioLines },
   { href: "/image-combiner", label: "Image Combiner", icon: Images },
+  { href: "/qr-studio", label: "QR Studio", icon: QrCode },
+  { href: "/compressor", label: "Compressor", icon: Shrink },
+  { href: "/pdf-tools", label: "PDF Tools", icon: Scissors },
   { href: "/ai-chat", label: "AI Chat", icon: Bot },
 ];
 
