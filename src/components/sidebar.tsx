@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   AudioLines,
   Bot,
+  Images,
   LogOut,
   Menu,
   X,
@@ -28,6 +29,7 @@ const navItems = [
   { href: "/clone", label: "Clone Voice", icon: Mic },
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
   { href: "/visualizer", label: "Visualizer", icon: AudioLines },
+  { href: "/image-combiner", label: "Image Combiner", icon: Images },
   { href: "/ai-chat", label: "AI Chat", icon: Bot },
 ];
 
