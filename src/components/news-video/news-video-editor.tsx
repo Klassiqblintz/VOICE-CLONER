@@ -24,8 +24,7 @@ import { AvatarSettings } from "@/components/news-video/avatar-settings";
 import { drawFrame } from "@/lib/news-video/draw";
 import { renderNewsVideo } from "@/lib/news-video/renderer";
 import { synthesizeAllScenes, fetchVoices } from "@/lib/news-video/audio";
-import { getTemplate, makeStoryboardFromTemplate, type NewsTemplate } from "@/lib/news-video/templates";
-void getTemplate;
+import { makeStoryboardFromTemplate, type NewsTemplate } from "@/lib/news-video/templates";
 import { totalStoryboardDuration, type AssetSearchResult, type MusicTrack, type Storyboard, type Voice } from "@/lib/news-video/types";
 
 const THEME_OPTIONS: { value: Storyboard["theme"]; label: string }[] = [
@@ -244,6 +243,19 @@ export function NewsVideoEditor() {
     let sceneFrame = 0;
     let last = performance.now();
 
+    // Load avatar video if present
+    let avatarVideo: HTMLVideoElement | null = null;
+    if (storyboard.avatar?.videoUrl) {
+      avatarVideo = document.createElement("video");
+      avatarVideo.crossOrigin = "anonymous";
+      avatarVideo.src = storyboard.avatar.videoUrl;
+      avatarVideo.muted = true;
+      avatarVideo.playsInline = true;
+      avatarVideo.loop = true;
+      avatarVideo.preload = "auto";
+      avatarVideo.play().catch(() => {});
+    }
+
     const tick = (now: number) => {
       const dt = (now - last) / 1000;
       last = now;
@@ -261,6 +273,8 @@ export function NewsVideoEditor() {
           width: canvas.width,
           height: canvas.height,
           avatarImage: avatarImage ? loadPreviewImage(avatarImage) : null,
+          avatarVideo,
+          avatarVideoChromaKey: !!storyboard.avatar?.chromaKey,
         });
         sceneFrame++;
         if (sceneFrame >= sceneFrames) {
@@ -294,7 +308,7 @@ export function NewsVideoEditor() {
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h2 className="text-lg font-semibold text-foreground">{selectedTemplate.name}</h2>
+            <h2 className="text-lg font-semibold text-foreground">{selectedTemplate.label}</h2>
             <p className="text-sm text-muted-foreground">
               {storyboard.scenes.length} scenes · ~{Math.round(totalDuration)}s · 9:16
             </p>

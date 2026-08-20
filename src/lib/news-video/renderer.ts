@@ -63,6 +63,30 @@ async function loadImage(url: string, onLog?: (m: string) => void): Promise<HTML
   }
 }
 
+async function loadVideo(url: string, onLog?: (m: string) => void): Promise<HTMLVideoElement | null> {
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const blob = await resp.blob();
+    const videoUrl = URL.createObjectURL(blob);
+    const video = document.createElement("video");
+    video.crossOrigin = "anonymous";
+    video.src = videoUrl;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    await new Promise<void>((resolve, reject) => {
+      video.onloadeddata = () => resolve();
+      video.onerror = () => reject(new Error("video load failed"));
+      video.load();
+    });
+    return video;
+  } catch (e) {
+    onLog?.(`Skipping avatar video: ${e instanceof Error ? e.message : "load failed"}`);
+    return null;
+  }
+}
+
 export async function renderNewsVideo(
   storyboard: Storyboard,
   opts: RenderOptions = {}
@@ -95,6 +119,15 @@ export async function renderNewsVideo(
   let avatarImage: HTMLImageElement | null = null;
   if (storyboard.avatar?.imageUrl) {
     avatarImage = await loadImage(storyboard.avatar.imageUrl, opts.onLog);
+  }
+
+  let avatarVideo: HTMLVideoElement | null = null;
+  if (storyboard.avatar?.videoUrl) {
+    avatarVideo = await loadVideo(storyboard.avatar.videoUrl, opts.onLog);
+    if (avatarVideo) {
+      if (storyboard.avatar.videoLoop) avatarVideo.loop = true;
+      avatarVideo.play().catch(() => {});
+    }
   }
 
   // Preload voice audio for each scene (if not already fetched client-side)
@@ -151,6 +184,8 @@ export async function renderNewsVideo(
         height: h,
         backgroundImage: bgImages[si],
         avatarImage,
+        avatarVideo,
+        avatarVideoChromaKey: !!storyboard.avatar?.chromaKey,
       });
       convertRGBAtoYUV420(ctx.getImageData(0, 0, w, h).data, yuv, w, h);
       allFrames.set(yuv, f * frameSize);

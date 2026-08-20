@@ -136,6 +136,8 @@ export interface FrameSpec {
   height: number;
   backgroundImage?: HTMLImageElement | null;
   avatarImage?: HTMLImageElement | null;
+  avatarVideo?: HTMLVideoElement | null;
+  avatarVideoChromaKey?: boolean;
 }
 
 const ICON_GLYPHS: Record<string, string> = {
@@ -400,12 +402,77 @@ const SKIN_TONES = ["#f1c27d", "#e0ac69", "#c68642", "#8d5524", "#ffdbac"];
 const HAIR_COLORS = ["#1f2937", "#78350f", "#111827", "#374151", "#b45309", "#4c1d95"];
 const OUTFIT_COLORS = ["#1d4ed8", "#0f766e", "#7c3aed", "#b91c1c", "#334155", "#a16207"];
 
-/** Draw a speaking-head avatar (image if provided, else a generated silhouette). */
+// Offscreen canvas for chroma key processing (reuse across frames)
+const chromaCanvas = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(512, 512) : null;
+const chromaCtx = chromaCanvas ? chromaCanvas.getContext("2d", { willReadFrequently: true }) : null;
+
+/** Apply green-screen chroma key to a video frame drawn on an offscreen canvas. */
+function applyChromaKey(
+  video: HTMLVideoElement,
+  dw: number,
+  dh: number,
+  keyColor: { r: number; g: number; b: number } = { r: 0, g: 170, b: 0 },
+  tolerance = 0.35
+): ImageData | null {
+  if (!chromaCanvas || !chromaCtx) return null;
+  // Resize offscreen canvas to match video draw size
+  if (chromaCanvas.width !== dw || chromaCanvas.height !== dh) {
+    chromaCanvas.width = dw;
+    chromaCanvas.height = dh;
+  }
+  chromaCtx.clearRect(0, 0, dw, dh);
+  chromaCtx.drawImage(video, 0, 0, dw, dh);
+  const imgData = chromaCtx.getImageData(0, 0, dw, dh);
+  const data = imgData.data;
+  const kr = keyColor.r;
+  const kg = keyColor.g;
+  const kb = keyColor.b;
+  const tol = tolerance * 255;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    // Green screen detection: G significantly higher than R and B
+    const isGreen = g > r + 30 && g > b + 30 && g > 80;
+    // Also check proximity to key color
+    const dist = Math.sqrt((r - kr) ** 2 + (g - kg) ** 2 + (b - kb) ** 2);
+    if (isGreen || dist < tol) {
+      data[i + 3] = 0; // transparent
+    }
+  }
+  return imgData;
+}
+
+/** Draw a video frame (with optional chroma key) at given position. Returns whether video was drawn. */
+function drawVideoFrame(
+  ctx: CanvasRenderingContext2D,
+  video: HTMLVideoElement,
+  x: number,
+  y: number,
+  dw: number,
+  dh: number,
+  chromaKey: boolean
+): boolean {
+  if (video.readyState < 2) return false; // HAVE_CURRENT_DATA
+  if (chromaKey) {
+    const imgData = applyChromaKey(video, dw, dh);
+    if (imgData) {
+      ctx.putImageData(imgData, x, y);
+      return true;
+    }
+  }
+  ctx.drawImage(video, x, y, dw, dh);
+  return true;
+}
+
+/** Draw a speaking-head avatar (video if provided, else image, else generated silhouette). */
 function drawAvatar(
   ctx: CanvasRenderingContext2D,
   layout: AvatarLayout,
-  avatar: { name: string; role?: string; imageUrl?: string },
+  avatar: { name: string; role?: string; imageUrl?: string; videoUrl?: string; chromaKey?: boolean; videoLoop?: boolean },
   avatarImage: HTMLImageElement | null,
+  avatarVideo: HTMLVideoElement | null,
+  avatarVideoChromaKey: boolean,
   frame: number,
   fps: number,
   talking: boolean,
@@ -439,21 +506,32 @@ function drawAvatar(
   ctx.stroke();
   ctx.clip();
 
-  if (avatarImage && !secondary) {
-    const iw = avatarImage.naturalWidth || avatarImage.width;
-    const ih = avatarImage.naturalHeight || avatarImage.height;
-    const scale = Math.max((r * 2) / iw, (r * 2) / ih);
-    const dw = iw * scale;
-    const dh = ih * scale;
-    ctx.drawImage(avatarImage, cx - dw / 2, cyAnim - dh / 2, dw, dh);
-  } else {
-    // Generated presenter silhouette
-    const skin = SKIN_TONES[seed % SKIN_TONES.length];
-    const hair = HAIR_COLORS[(seed >> 3) % HAIR_COLORS.length];
-    const outfit = OUTFIT_COLORS[(seed >> 5) % OUTFIT_COLORS.length];
+  const hasVideo = !!avatarVideo && !secondary;
+  const hasImage = !!avatarImage && !hasVideo && !secondary;
+  const dw = r * 2;
+  const dh = r * 2;
 
-    // Shoulders + torso
-    ctx.fillStyle = outfit;
+  let videoDrawn = false;
+  if (hasVideo) {
+    videoDrawn = drawVideoFrame(ctx, avatarVideo, cx - dw / 2, cyAnim - dh / 2, dw, dh, avatarVideoChromaKey || !!avatar.chromaKey);
+  }
+
+  if (!videoDrawn) {
+    if (hasImage) {
+      const iw = avatarImage!.naturalWidth || avatarImage!.width;
+      const ih = avatarImage!.naturalHeight || avatarImage!.height;
+      const scale = Math.max(dw / iw, dh / ih);
+      const idw = iw * scale;
+      const idh = ih * scale;
+      ctx.drawImage(avatarImage!, cx - idw / 2, cyAnim - idh / 2, idw, idh);
+    } else {
+      // Generated presenter silhouette
+      const skin = SKIN_TONES[seed % SKIN_TONES.length];
+      const hair = HAIR_COLORS[(seed >> 3) % HAIR_COLORS.length];
+      const outfit = OUTFIT_COLORS[(seed >> 5) % OUTFIT_COLORS.length];
+
+      // Shoulders + torso
+      ctx.fillStyle = outfit;
     ctx.beginPath();
     ctx.ellipse(cx, cyAnim + r * 0.78, r * 0.85, r * 0.75, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -502,6 +580,7 @@ function drawAvatar(
     ctx.ellipse(cx, cyAnim - r * 0.06, mouthW, mouthH, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+}
   ctx.restore();
 
   // Name bar
@@ -801,6 +880,8 @@ export function drawFrame(ctx: CanvasRenderingContext2D, spec: FrameSpec) {
       layout,
       avatar,
       spec.avatarImage || null,
+      spec.avatarVideo || null,
+      !!avatar.chromaKey,
       frame,
       fps,
       talking,

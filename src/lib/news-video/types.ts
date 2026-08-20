@@ -68,6 +68,9 @@ export const AvatarSpec = z.object({
   name: z.string(),
   role: z.string().optional(),
   imageUrl: z.string().optional(),
+  videoUrl: z.string().optional(),
+  chromaKey: z.boolean().default(false),
+  videoLoop: z.boolean().default(true),
 });
 export type AvatarSpec = z.infer<typeof AvatarSpec>;
 
