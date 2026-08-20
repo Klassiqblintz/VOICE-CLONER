@@ -10,9 +10,8 @@ import {
   Settings,
   SlidersHorizontal,
   AudioLines,
-Bot,
+  Bot,
   Clapperboard,
-  FileImage,
   FileText,
   Images,
   QrCode,
@@ -25,6 +24,7 @@ Bot,
   X,
   Sun,
   Moon,
+  Newspaper,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -40,12 +40,12 @@ const navItems = [
   { href: "/image-combiner", label: "Image Combiner", icon: Images },
   { href: "/qr-studio", label: "QR Studio", icon: QrCode },
   { href: "/compressor", label: "Compressor", icon: Shrink },
-{ href: "/pdf-tools", label: "PDF Tools", icon: Scissors },
+  { href: "/pdf-tools", label: "PDF Tools", icon: Scissors },
   { href: "/transcribe", label: "Transcribe", icon: FileText },
   { href: "/bg-remover", label: "BG Remover", icon: Zap },
   { href: "/image-to-text", label: "Image to Text", icon: ScanText },
   { href: "/media-converter", label: "Media Converter", icon: Clapperboard },
-  { href: "/compressor", label: "Compressor", icon: Shrink },
+  { href: "/news-video", label: "News Video", icon: Newspaper },
   { href: "/ai-chat", label: "AI Chat", icon: Bot },
 ];
 
