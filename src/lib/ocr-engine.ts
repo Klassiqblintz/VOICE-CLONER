@@ -1,4 +1,4 @@
-import { recognize, type ImageLike, type Page, type Block, type Paragraph, type Line, type Word, type Bbox } from "tesseract.js";
+import { recognize, type ImageLike, type Page } from "tesseract.js";
 
 export interface OcrResult {
   text: string;

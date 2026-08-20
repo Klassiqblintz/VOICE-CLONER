@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MediaConverter } from "@/components/media-converter/media-converter";
+import { WASMErrorBoundary } from "@/components/error-boundary";
 
 export const metadata: Metadata = {
   title: "Media Converter — Video/Audio Trim, Convert, GIF Maker",
@@ -19,7 +20,9 @@ export default function MediaConverterPage() {
           browser using FFmpeg.wasm. First run downloads ~30MB; subsequent runs are instant.
         </p>
       </div>
-      <MediaConverter />
+      <WASMErrorBoundary name="FFmpeg">
+        <MediaConverter />
+      </WASMErrorBoundary>
     </div>
   );
 }

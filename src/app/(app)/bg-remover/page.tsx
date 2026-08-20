@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BgRemover } from "@/components/bg-remover/bg-remover";
+import { WASMErrorBoundary } from "@/components/error-boundary";
 
 export const metadata: Metadata = {
   title: "Background Remover — Remove Image Backgrounds Online",
@@ -19,7 +20,9 @@ export default function BgRemoverPage() {
           Choose model, device and output format. Nothing is uploaded.
         </p>
       </div>
-      <BgRemover />
+      <WASMErrorBoundary name="AI Model">
+        <BgRemover />
+      </WASMErrorBoundary>
     </div>
   );
 }

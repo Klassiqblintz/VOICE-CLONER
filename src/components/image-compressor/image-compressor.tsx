@@ -18,6 +18,7 @@ import { Select } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/store/toast";
+import { FileUpload } from "@/components/file-upload";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_CONFIG,
@@ -237,6 +238,17 @@ export function ImageCompressor() {
             onChange={(e) => addFiles(e.target.files)}
           />
         </div>
+
+        <FileUpload
+          accept="image/*"
+          multiple
+          onFiles={addFiles}
+          maxSize={100 * 1024 * 1024}
+          maxFiles={50}
+          label="Or tap to select images (mobile)"
+          description="Supports JPG, PNG, WebP, GIF. Max 100MB each."
+          showPreview={false}
+        />
 
         <Button
           type="button"

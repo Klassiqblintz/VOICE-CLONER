@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ImageToText } from "@/components/image-to-text/image-to-text";
+import { WASMErrorBoundary } from "@/components/error-boundary";
 
 export const metadata: Metadata = {
   title: "Image to Text (OCR) — Extract Text from Images Online",
@@ -19,7 +20,9 @@ export default function ImageToTextPage() {
           Chinese, Japanese, Korean, Arabic, Hindi and more. Runs entirely in your browser.
         </p>
       </div>
-      <ImageToText />
+      <WASMErrorBoundary name="OCR Engine">
+        <ImageToText />
+      </WASMErrorBoundary>
     </div>
   );
 }

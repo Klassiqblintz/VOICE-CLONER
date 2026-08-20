@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "@/app/providers";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeInit } from "@/components/theme-init";
+import { ErrorBoundary, HydrationErrorBoundary } from "@/components/error-boundary";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -49,8 +50,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full flex flex-col bg-background overflow-x-clip">
         <ThemeInit />
         <Providers>
-          <div className="relative z-10 flex flex-1 flex-col overflow-x-clip">{children}</div>
-          <Toaster />
+          <ErrorBoundary name="Root">
+            <HydrationErrorBoundary>
+              <div className="relative z-10 flex flex-1 flex-col overflow-x-clip">{children}</div>
+              <Toaster />
+            </HydrationErrorBoundary>
+          </ErrorBoundary>
         </Providers>
       </body>
     </html>

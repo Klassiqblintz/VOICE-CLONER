@@ -6,7 +6,6 @@ import {
   FileDown,
   FileImage,
   FileText,
-  ImagePlus,
   QrCode,
   X,
 } from "lucide-react";
@@ -18,6 +17,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/store/toast";
 import { cn } from "@/lib/utils";
+import { FileUpload } from "@/components/file-upload";
 import {
   ECC_OPTIONS,
   buildQrSvg,
@@ -46,7 +46,6 @@ export function QrStudio() {
   const [logoPadding, setLogoPadding] = useState(4);
   const [busy, setBusy] = useState<string | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
-  const logoInputRef = useRef<HTMLInputElement>(null);
 
   const style: QrStyle = useMemo(
     () => ({ size, margin, fg, bg, rounded, logoDataUrl: logoDataUrl ?? undefined, logoPadding }),
@@ -78,7 +77,8 @@ export function QrStudio() {
     }
   }, [svg]);
 
-  const handleLogo = useCallback((file: File | undefined) => {
+  const handleLogoUpload = useCallback((files: File[]) => {
+    const file = files[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       toast("Please choose an image file", "error");
@@ -210,30 +210,17 @@ export function QrStudio() {
 
         <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3">
           <Label>Logo overlay</Label>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => logoInputRef.current?.click()}
-            >
-              <ImagePlus className="h-4 w-4" />
-              {logoDataUrl ? "Replace logo" : "Upload logo"}
-            </Button>
-            {logoDataUrl && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setLogoDataUrl(null)}>
-                <X className="h-4 w-4" />
-                Remove
-              </Button>
-            )}
-            <input
-              ref={logoInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleLogo(e.target.files?.[0])}
-            />
-          </div>
+          <FileUpload
+            accept="image/*"
+            capture={false}
+            onFiles={handleLogoUpload}
+            maxSize={2 * 1024 * 1024}
+            maxFiles={1}
+            showPreview={false}
+            label="Upload logo"
+            description="Max 2MB. PNG, JPG, WebP supported."
+            onClear={() => setLogoDataUrl(null)}
+          />
           {logoDataUrl && (
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between">

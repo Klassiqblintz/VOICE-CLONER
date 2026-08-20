@@ -48,13 +48,17 @@ const LAYOUTS: Array<{ value: Layout; label: string; icon: typeof Columns3 }> = 
   { value: "grid", label: "Grid", icon: LayoutGrid },
 ];
 
-function Thumb({ image, selected, onClick, onDragStart, onDragOver, onDrop }: {
+function Thumb({ image, selected, onClick, onDragStart, onDragOver, onDrop, onTouchStart, onTouchMove, onTouchEnd, index }: {
   image: CombinerImage;
   selected: boolean;
   onClick: () => void;
   onDragStart: (e: React.DragEvent) => void;
   onDragOver: (e: React.DragEvent) => void;
   onDrop: (e: React.DragEvent) => void;
+  onTouchStart?: (e: React.TouchEvent) => void;
+  onTouchMove?: (e: React.TouchEvent) => void;
+  onTouchEnd?: (e: React.TouchEvent) => void;
+  index: number;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -88,7 +92,11 @@ function Thumb({ image, selected, onClick, onDragStart, onDragOver, onDrop }: {
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDrop={onDrop}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
       title={image.name}
+      data-thumb-index={index}
       className={cn(
         "group relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted transition-all",
         selected
@@ -122,6 +130,7 @@ export function ImageCombiner() {
   const [exporting, setExporting] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const dragIndexRef = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -552,7 +561,7 @@ export function ImageCombiner() {
                 </Button>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 touch-none">
                 {images.map((img, i) => (
                   <Thumb
                     key={img.id}
@@ -562,6 +571,30 @@ export function ImageCombiner() {
                     onDragStart={() => setDragIndex(i)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => onThumbDrop(e, i)}
+                    onTouchStart={(e) => { e.preventDefault(); dragIndexRef.current = i; setDragIndex(i); }}
+                    onTouchMove={(e) => {
+                      const touch = e.touches[0];
+                      const element = document.elementFromPoint(touch.clientX, touch.clientY);
+                      if (element) {
+                        const targetThumb = element.closest('[data-thumb-index]');
+                        if (targetThumb) {
+                          const targetIndex = Number(targetThumb.getAttribute('data-thumb-index'));
+                          const from = dragIndexRef.current;
+                          if (from !== null && targetIndex !== from) {
+                            setImages((prev) => {
+                              const next = [...prev];
+                              const [moved] = next.splice(from, 1);
+                              next.splice(targetIndex, 0, moved);
+                              return next;
+                            });
+                            dragIndexRef.current = targetIndex;
+                            setDragIndex(targetIndex);
+                          }
+                        }
+                      }
+                    }}
+                    onTouchEnd={() => { dragIndexRef.current = null; setDragIndex(null); }}
+                    index={i}
                   />
                 ))}
               </div>

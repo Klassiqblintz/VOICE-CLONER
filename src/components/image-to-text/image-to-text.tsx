@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/store/toast";
-import { cn } from "@/lib/utils";
+import { FileUpload } from "@/components/file-upload";
 import {
   downloadText,
   LANGUAGES,
@@ -101,51 +101,15 @@ export function ImageToText() {
         <div className="space-y-4">
           <h3 className="text-lg font-semibold text-foreground">Input</h3>
 
-          <div
-            className={cn(
-              "flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-8 text-center transition-colors",
-              dragging && "border-accent bg-accent/5"
-            )}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={(e) => {
-              e.preventDefault();
-              dragDepth.current = Math.max(0, dragDepth.current - 1);
-              if (dragDepth.current === 0) setDragging(false);
-            }}
-            onDragEnter={(e) => {
-              e.preventDefault();
-              dragDepth.current += 1;
-              setDragging(true);
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              dragDepth.current = 0;
-              setDragging(false);
-              handleFiles(e.dataTransfer.files);
-            }}
-          >
-            <Upload className={cn("h-8 w-8", dragging ? "text-accent" : "text-muted-foreground")} />
-            <p className="text-sm text-muted-foreground">
-              Drop an image here or{" "}
-              <button
-                type="button"
-                className="font-medium text-foreground underline underline-offset-2"
-                onClick={() => inputRef.current?.click()}
-              >
-                browse
-              </button>
-            </p>
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleFiles(e.target.files)}
-            />
-          </div>
+          <FileUpload
+            accept="image/*"
+            onFiles={handleFiles}
+            maxSize={MAX_FILE_SIZE}
+            maxFiles={1}
+            label="Drop an image here or tap to browse"
+            description="Supports JPG, PNG, WebP, GIF. Max 15MB."
+            showPreview={false}
+          />
 
           <div className="space-y-2">
             <Label htmlFor="ocr-lang">Language</Label>

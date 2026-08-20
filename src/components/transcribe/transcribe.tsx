@@ -21,6 +21,7 @@ import {
   segmentsToSrt,
   segmentsToTxt,
 } from "@/lib/transcribe-utils";
+import { FileUpload } from "@/components/file-upload";
 
 const MODEL_OPTIONS = [
   { value: "whisper-large-v3", label: "whisper-large-v3 (best quality)" },
@@ -219,6 +220,16 @@ export function Transcribe() {
               onChange={(e) => handleFiles(e.target.files)}
             />
           </div>
+
+          <FileUpload
+            accept="audio/*,.mp3,.wav,.ogg,.webm,.m4a,.flac,.aac"
+            onFiles={handleFiles}
+            maxSize={MAX_FILE_SIZE}
+            maxFiles={1}
+            label="Or tap to select audio (mobile)"
+            description="Supports MP3, WAV, OGG, WebM, M4A, FLAC, AAC. Max 25MB."
+            showPreview={false}
+          />
 
           {recording ? (
             <div className="space-y-2">
