@@ -19,23 +19,8 @@ model User {
   voices      Voice[]
   generations Generation[]
   presets     Preset[]
-  newsVideoJobs NewsVideoJob[]
 
   @@index([referredBy])
-}
-
-model NewsVideoJob {
-  id          String   @id @default(uuid())
-  userId      String
-  title       String   @default("News Video")
-  storyboard  Json?
-  status      String   @default("done")
-  outputUrl   String?
-  createdAt   DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
 }
 
 model Preset {

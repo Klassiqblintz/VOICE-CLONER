@@ -24,7 +24,6 @@ import {
   X,
   Sun,
   Moon,
-  Newspaper,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -45,7 +44,6 @@ const navItems = [
   { href: "/bg-remover", label: "BG Remover", icon: Zap },
   { href: "/image-to-text", label: "Image to Text", icon: ScanText },
   { href: "/media-converter", label: "Media Converter", icon: Clapperboard },
-  { href: "/news-video", label: "News Video", icon: Newspaper },
   { href: "/ai-chat", label: "AI Chat", icon: Bot },
 ];
 
