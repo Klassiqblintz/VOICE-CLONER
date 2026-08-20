@@ -4,7 +4,7 @@ import type { ArticleContent } from "@/lib/news-video/article-extract";
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const MODEL = "llama-3.3-70b-versatile";
+const MODEL = "openai/gpt-oss-120b";
 
 const SystemPrompt = `You are a professional news video scriptwriter for short-form vertical videos (TikTok/Reels/Shorts).
 
@@ -70,7 +70,7 @@ const RawSceneSchema = z.object({
   voice: z
     .object({
       text: z.string(),
-      duration: z.number().min(1).max(15),
+      duration: z.number().min(0).max(120),
     })
     .optional(),
 });
@@ -181,6 +181,7 @@ export async function generateStoryboard(article: ArticleContent, language: stri
     const errText = await resp.text();
     console.error("Groq storyboard error:", resp.status, errText);
     if (resp.status === 429) throw new Error("Rate limit reached, try again shortly");
+    if (resp.status === 404) throw new Error("Script generation failed: model unavailable (404)");
     throw new Error(`Script generation failed (${resp.status})`);
   }
 
