@@ -44,6 +44,33 @@ export const SceneBase = z.object({
   voice: VoiceChunk.optional(),
 });
 
+export const AvatarStyle = z.enum(["studio", "corner", "split", "bottom", "grid", "overlay"]);
+export type AvatarStyle = z.infer<typeof AvatarStyle>;
+
+export const ThemeKey = z.enum([
+  "news-mono",
+  "tech-blue",
+  "finance-gold",
+  "warning-red",
+  "creator-purple",
+  "studio-dark",
+  "weather-sky",
+  "sports-green",
+  "health-teal",
+  "opinion-rose",
+  "community-orange",
+  "morning-sun",
+  "special-ink",
+]);
+export type ThemeKey = z.infer<typeof ThemeKey>;
+
+export const AvatarSpec = z.object({
+  name: z.string(),
+  role: z.string().optional(),
+  imageUrl: z.string().optional(),
+});
+export type AvatarSpec = z.infer<typeof AvatarSpec>;
+
 export const HookScene = SceneBase.extend({
   type: z.literal("hook"),
   kicker: z.string().optional(),
@@ -108,7 +135,10 @@ export const Storyboard = z.object({
   voiceId: z.string().optional(),
   aspectRatio: z.enum(["9:16", "16:9", "1:1"]).default("9:16"),
   fps: z.number().default(24),
-  theme: z.enum(["news-mono", "tech-blue", "finance-gold", "warning-red", "creator-purple"]).default("news-mono"),
+  theme: ThemeKey.default("news-mono"),
+  templateId: z.string().optional(),
+  avatarStyle: AvatarStyle.optional(),
+  avatar: AvatarSpec.optional(),
   totalDuration: z.number().optional(),
 });
 export type Storyboard = z.infer<typeof Storyboard>;

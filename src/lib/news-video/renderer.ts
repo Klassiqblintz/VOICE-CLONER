@@ -92,6 +92,11 @@ export async function renderNewsVideo(
     }
   }
 
+  let avatarImage: HTMLImageElement | null = null;
+  if (storyboard.avatar?.imageUrl) {
+    avatarImage = await loadImage(storyboard.avatar.imageUrl, opts.onLog);
+  }
+
   // Preload voice audio for each scene (if not already fetched client-side)
   const sceneAudios: SceneAudio[] = [];
   for (const scene of storyboard.scenes) {
@@ -145,6 +150,7 @@ export async function renderNewsVideo(
         width: w,
         height: h,
         backgroundImage: bgImages[si],
+        avatarImage,
       });
       convertRGBAtoYUV420(ctx.getImageData(0, 0, w, h).data, yuv, w, h);
       allFrames.set(yuv, f * frameSize);
