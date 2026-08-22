@@ -30,6 +30,49 @@ import {
   type DocInput,
   type PageOp,
 } from "@/lib/pdf-tools-engine";
+import { PdfToImages } from "@/components/pdf-tools/pdf-to-images";
+import { ImagesToPdf } from "@/components/pdf-tools/images-to-pdf";
+import { PdfToWord } from "@/components/pdf-tools/pdf-to-word";
+
+type ToolTab = "merge" | "pdf-images" | "images-pdf" | "pdf-word";
+
+const TABS: { id: ToolTab; label: string }[] = [
+  { id: "merge", label: "Merge & Split" },
+  { id: "pdf-images", label: "PDF to Images" },
+  { id: "images-pdf", label: "Images to PDF" },
+  { id: "pdf-word", label: "PDF to Word" },
+];
+
+export function PdfTools() {
+  const [tab, setTab] = useState<ToolTab>("merge");
+
+  return (
+    <div className="space-y-6">
+      <div className="glass-card flex flex-wrap gap-1 rounded-xl p-1.5">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={cn(
+              "flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              tab === t.id
+                ? "bg-foreground text-background"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "merge" && <MergeSplit />}
+      {tab === "pdf-images" && <PdfToImages />}
+      {tab === "images-pdf" && <ImagesToPdf />}
+      {tab === "pdf-word" && <PdfToWord />}
+    </div>
+  );
+}
 
 interface Doc {
   id: number;
@@ -77,7 +120,7 @@ async function renderPageThumbs(bytes: Uint8Array, width = 176): Promise<string[
   }
 }
 
-export function PdfTools() {
+function MergeSplit() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [pages, setPages] = useState<PageItem[]>([]);

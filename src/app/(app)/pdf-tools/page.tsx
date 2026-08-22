@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { PdfTools } from "@/components/pdf-tools/pdf-tools";
 
 export const metadata: Metadata = {
-  title: "PDF Tools — Merge, Split, Rotate PDFs Online",
+  title: "PDF Tools — Merge, Split, Convert PDFs Online",
   description:
-    "Merge, split, extract, rotate and reorder PDF pages in your browser. Free, no uploads, no signup.",
+    "Merge, split, rotate and reorder PDFs. Convert PDF to images (PNG/JPEG) or Word, images to PDF — all in your browser. Free, no uploads, no signup.",
 };
 
 export default function PdfToolsPage() {
@@ -15,8 +15,8 @@ export default function PdfToolsPage() {
           PDF Tools
         </h1>
         <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Merge PDFs, split and extract pages, rotate and reorder — all in your browser.
-          Nothing is uploaded; your files never leave your device.
+          Merge PDFs, split and extract pages, convert PDF to images or Word, turn images into a PDF —
+          all in your browser. Nothing is uploaded; your files never leave your device.
         </p>
       </div>
       <PdfTools />
