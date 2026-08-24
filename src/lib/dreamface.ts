@@ -46,6 +46,13 @@ function authHeaders(): Record<string, string> {
   };
 }
 
+export const DREAMFACE_BUSY_CODE = 13015;
+export const DREAMFACE_RETRYABLE_CODES = new Set([13015]);
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function checkResponse(data: unknown): Promise<Record<string, unknown>> {
   const obj = data as Record<string, unknown>;
   const code = typeof obj.code === "number" ? obj.code : -1;
@@ -57,26 +64,65 @@ async function checkResponse(data: unknown): Promise<Record<string, unknown>> {
   return payload ?? {};
 }
 
+export interface DreamfacePostOptions {
+  retries?: number;
+  retryDelayMs?: number;
+  retryBackoff?: number;
+}
+
 export async function dreamfacePost(
   path: string,
-  body: unknown
+  body: unknown,
+  opts: DreamfacePostOptions = {}
 ): Promise<Record<string, unknown>> {
-  const url = `${DREAMFACE_BASE_URL}${path}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new DreamfaceApiError(
-      `DreamFace request failed (${res.status}): ${text.slice(0, 500)}`,
-      -1,
-      res.status
-    );
+  const maxRetries = opts.retries ?? 4;
+  const baseDelay = opts.retryDelayMs ?? 2500;
+  const backoff = opts.retryBackoff ?? 1.8;
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const url = `${DREAMFACE_BASE_URL}${path}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new DreamfaceApiError(
+        `DreamFace request failed (${res.status}): ${text.slice(0, 500)}`,
+        -1,
+        res.status
+      );
+    }
+    const json = (await res.json()) as unknown;
+    const obj = json as Record<string, unknown>;
+    const code = typeof obj.code === "number" ? obj.code : -1;
+    if (code !== 0 && DREAMFACE_RETRYABLE_CODES.has(code) && attempt < maxRetries) {
+      lastError = new DreamfaceApiError(
+        typeof obj.message === "string" ? obj.message : "Service busy",
+        code
+      );
+      const delay = Math.round(baseDelay * Math.pow(backoff, attempt));
+      await sleep(delay + Math.floor(Math.random() * 600));
+      continue;
+    }
+    return checkResponse(json);
   }
-  const json = (await res.json()) as unknown;
-  return checkResponse(json);
+  throw lastError;
+}
+
+export async function dreamfacePostWithWebhook(
+  path: string,
+  body: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const webhookUrl = process.env.DREAMFACE_WEBHOOK_URL?.trim() || process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const payload: Record<string, unknown> = { ...body };
+  if (webhookUrl) {
+    const base = webhookUrl.startsWith("http") ? webhookUrl : `https://${webhookUrl}`;
+    payload.callbackUrl = `${base.replace(/\/$/, "")}/api/lipsync/webhook`;
+  }
+  return dreamfacePost(path, payload);
 }
 
 export interface UploadPolicy {
@@ -90,7 +136,7 @@ export interface UploadPolicy {
 }
 
 async function getUploadPolicy(): Promise<UploadPolicy> {
-  const data = await dreamfacePost(GET_POLICY_PATH, { scene: "Dream-CN" });
+  const data = await dreamfacePost(GET_POLICY_PATH, { scene: "Dream-CN" }, { retries: 5, retryDelayMs: 2000 });
   const host = String(data.host ?? "");
   const dir = String(data.dir ?? "");
   const accessId = String(data.accessId ?? "");
@@ -160,6 +206,7 @@ export async function submitDreamAvatar(params: {
   audioUrl: string;
   prompt: string;
   resolution?: "480p" | "720p";
+  webhookUrl?: string;
 }): Promise<string> {
   const body: Record<string, unknown> = {
     image: params.imageUrl,
@@ -167,7 +214,9 @@ export async function submitDreamAvatar(params: {
     prompt: params.prompt,
   };
   if (params.resolution) body.resolution = params.resolution;
-  const data = await dreamfacePost(DREAMAVATAR_PATH, body);
+  const callbackUrl = params.webhookUrl || process.env.DREAMFACE_WEBHOOK_URL?.trim();
+  if (callbackUrl) body.callbackUrl = callbackUrl;
+  const data = await dreamfacePost(DREAMAVATAR_PATH, body, { retries: 5, retryDelayMs: 3000 });
   const taskId = typeof data.taskId === "string" ? data.taskId : "";
   if (!taskId) throw new DreamfaceApiError("No taskId returned from DreamAvatar", -1);
   return taskId;
@@ -179,6 +228,7 @@ export async function submitLipsync(params: {
   videoWidth?: number;
   videoHeight?: number;
   videoEnhance?: boolean;
+  webhookUrl?: string;
 }): Promise<string> {
   const body: Record<string, unknown> = {
     srcVideoUrl: params.srcVideoUrl,
@@ -189,7 +239,8 @@ export async function submitLipsync(params: {
       video_enhance: params.videoEnhance ? 1 : 0,
     },
   };
-  const data = await dreamfacePost(LIPSYNC_PATH, body);
+  if (params.webhookUrl) body.callbackUrl = params.webhookUrl;
+  const data = await dreamfacePost(LIPSYNC_PATH, body, { retries: 5, retryDelayMs: 3000 });
   const taskId = typeof data.taskId === "string" ? data.taskId : "";
   if (!taskId) throw new DreamfaceApiError("No taskId returned from LipSync", -1);
   return taskId;
@@ -203,6 +254,7 @@ export async function submitLipsync2(params: {
   videoHeight?: number;
   videoEnhance?: number;
   fps?: number;
+  webhookUrl?: string;
 }): Promise<string> {
   const body: Record<string, unknown> = {
     srcVideoUrl: params.srcVideoUrl,
@@ -215,7 +267,8 @@ export async function submitLipsync2(params: {
   };
   if (params.vocalAudioUrl) body.vocalAudioUrl = params.vocalAudioUrl;
   if (params.fps) body.fps = params.fps;
-  const data = await dreamfacePost(LIPSYNC2_PATH, body);
+  if (params.webhookUrl) body.callbackUrl = params.webhookUrl;
+  const data = await dreamfacePost(LIPSYNC2_PATH, body, { retries: 5, retryDelayMs: 3000 });
   const taskId = typeof data.taskId === "string" ? data.taskId : "";
   if (!taskId) throw new DreamfaceApiError("No taskId returned from LipSync 2.0", -1);
   return taskId;
@@ -261,7 +314,7 @@ export function extractPollOutput(
 }
 
 export async function pollTask(taskId: string): Promise<PollResult> {
-  const data = await dreamfacePost(POLL_PATH, { taskId });
+  const data = await dreamfacePost(POLL_PATH, { taskId }, { retries: 2, retryDelayMs: 1500 });
   const task = (data.task as Record<string, unknown> | undefined) ?? {};
   const rawStatus = typeof task.status === "number" ? task.status : -1;
   const reason = typeof task.reason === "string" ? task.reason : undefined;
