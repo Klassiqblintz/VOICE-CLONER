@@ -339,11 +339,78 @@ export function LipsyncStudio() {
     return null;
   }, [audioMode, audioFile, generatedAudioBlob]);
 
+  const DIRECT_THRESHOLD = 4 * 1024 * 1024;
+
+  const parseJsonOrText = useCallback(async (res: Response): Promise<Record<string, unknown>> => {
+    const text = await res.text();
+    try {
+      return JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      return { error: text.slice(0, 600) || `Request failed (${res.status})` } as Record<string, unknown>;
+    }
+  }, []);
+
+  const uploadDirect = useCallback(async (file: File, label: string): Promise<string> => {
+    const polRes = await fetch("/api/lipsync/upload-policy");
+    const polData = (await parseJsonOrText(polRes)) as {
+      host?: string;
+      dir?: string;
+      accessId?: string;
+      policy?: string;
+      signature?: string;
+      callback?: string;
+      reqId?: string;
+      error?: string;
+    };
+    if (!polRes.ok) throw new Error((polData.error as string) || "Could not get upload policy");
+    const host = polData.host as string;
+    const dir = polData.dir as string;
+    const accessId = polData.accessId as string;
+    const policy = polData.policy as string;
+    const signature = polData.signature as string;
+    const callback = polData.callback as string;
+    const reqId = polData.reqId as string;
+    const key = dir + file.name;
+    const form = new FormData();
+    form.append("key", key);
+    form.append("policy", policy);
+    form.append("OSSAccessKeyId", accessId);
+    form.append("signature", signature);
+    form.append("callback", callback);
+    form.append("success_action_status", "200");
+    form.append("file", file, file.name);
+    const upRes = await fetch(host, { method: "POST", body: form });
+    if (!upRes.ok) {
+      const t = await upRes.text().catch(() => "");
+      throw new Error(`Direct upload failed (${upRes.status}): ${t.slice(0, 300)}`);
+    }
+    let upJson: Record<string, unknown> | null = null;
+    try {
+      upJson = (await upRes.json()) as Record<string, unknown>;
+    } catch {
+      /* ignore */
+    }
+    const uploadReqId =
+      ((upJson?.data as Record<string, unknown> | undefined)?.reqId as string | undefined) ??
+      (upJson?.reqId as string | undefined) ??
+      reqId;
+    const finRes = await fetch("/api/lipsync/upload-finish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reqId: uploadReqId }),
+    });
+    const finData = (await parseJsonOrText(finRes)) as { url?: string; error?: string };
+    if (!finRes.ok) throw new Error(finData.error || "Upload verification failed");
+    const url = finData.url as string;
+    if (!url) throw new Error("Upload verification failed: no URL");
+    return url;
+  }, [parseJsonOrText]);
+
   const pollStatus = useCallback(
     async (id: string, startedAt: number) => {
       try {
         const res = await fetch(`/api/lipsync/status?taskId=${encodeURIComponent(id)}`);
-        const data = (await res.json()) as {
+        const data = (await parseJsonOrText(res)) as {
           error?: string;
           status?: LipsyncStatus;
           outputUrl?: string | null;
@@ -352,7 +419,7 @@ export function LipsyncStudio() {
         };
         if (!res.ok) {
           if (res.status === 401) throw new Error("Please log in again");
-          throw new Error(data.error || `Status check failed (${res.status})`);
+          throw new Error((data.error as string) || `Status check failed (${res.status})`);
         }
         const st = (data.status as LipsyncStatus) ?? "processing";
         if (st === "success" && data.outputUrl) {
@@ -399,7 +466,7 @@ export function LipsyncStudio() {
         }
       }
     },
-    [mode, stopPolling, fetchCredits]
+    [mode, stopPolling, fetchCredits, parseJsonOrText]
   );
 
   const submit = useCallback(async () => {
@@ -431,32 +498,56 @@ export function LipsyncStudio() {
 
     setStatus("uploading");
     try {
-      const form = new FormData();
+      const shouldDirect =
+        (imageFile && imageFile.size > DIRECT_THRESHOLD) ||
+        (videoFile && videoFile.size > DIRECT_THRESHOLD) ||
+        audioForSubmit.size > DIRECT_THRESHOLD;
+
       if (mode === "avatar") {
-        form.append("image", imageFile as Blob, imageFile?.name ?? "image.jpg");
-        form.append("audio", audioForSubmit, audioForSubmit.name || "audio.mp3");
+        const form = new FormData();
+        if (shouldDirect) {
+          const [imageUrl, audioUrl] = await Promise.all([
+            uploadDirect(imageFile as File, "image"),
+            uploadDirect(audioForSubmit, "audio"),
+          ]);
+          form.append("imageUrl", imageUrl);
+          form.append("audioUrl", audioUrl);
+        } else {
+          form.append("image", imageFile as Blob, imageFile?.name ?? "image.jpg");
+          form.append("audio", audioForSubmit, audioForSubmit.name || "audio.mp3");
+        }
         form.append("prompt", prompt.trim());
         form.append("resolution", resolution);
         const res = await fetch("/api/lipsync/dreamavatar", { method: "POST", body: form });
-        const data = (await res.json()) as { taskId?: string; error?: string; code?: number };
-        if (!res.ok) throw new Error(data.error || `DreamAvatar failed (${res.status})`);
+        const data = (await parseJsonOrText(res)) as { taskId?: string; error?: string; code?: number };
+        if (!res.ok) throw new Error((data.error as string) || `DreamAvatar failed (${res.status})`);
         if (!data.taskId) throw new Error("No taskId returned");
-        setTaskId(data.taskId);
+        setTaskId(data.taskId as string);
         setStatus("queued");
         toast("Job queued — polling for result…", "info");
         const startedAt = Date.now();
-        await pollStatus(data.taskId, startedAt);
+        await pollStatus(data.taskId as string, startedAt);
         pollRef.current = window.setInterval(() => void pollStatus(data.taskId as string, startedAt), POLL_INTERVAL_MS);
         return;
       }
 
-      form.append("video", videoFile as Blob, videoFile?.name ?? "video.mp4");
-      form.append("audio", audioForSubmit, audioForSubmit.name || "audio.mp3");
-      form.append("version", lipVersion);
-      if (videoEnhance) form.append("videoEnhance", "1");
-      const res = await fetch("/api/lipsync/lipsync", { method: "POST", body: form });
-      const data = (await res.json()) as { taskId?: string; error?: string; code?: number };
-      if (!res.ok) throw new Error(data.error || `Lip-sync failed (${res.status})`);
+      const form2 = new FormData();
+      if (shouldDirect) {
+        const [videoUrl, audioUrl] = await Promise.all([
+          uploadDirect(videoFile as File, "video"),
+          uploadDirect(audioForSubmit, "audio"),
+        ]);
+        form2.append("videoUrl", videoUrl);
+        form2.append("audioUrl", audioUrl);
+      } else {
+        form2.append("video", videoFile as Blob, videoFile?.name ?? "video.mp4");
+        form2.append("audio", audioForSubmit, audioForSubmit.name || "audio.mp3");
+      }
+      form2.append("version", lipVersion);
+      if (videoEnhance) form2.append("videoEnhance", "1");
+      const res = await fetch("/api/lipsync/lipsync", { method: "POST", body: form2 });
+      const data = (await parseJsonOrText(res)) as { taskId?: string; error?: string; code?: number };
+      if (!res.ok) throw new Error((data.error as string) || `Lip-sync failed (${res.status})`);
       if (!data.taskId) throw new Error("No taskId returned");
       setTaskId(data.taskId);
       setStatus("queued");
@@ -479,6 +570,8 @@ export function LipsyncStudio() {
     pollStatus,
     prompt,
     resolution,
+    uploadDirect,
+    parseJsonOrText,
     videoEnhance,
     videoFile,
   ]);

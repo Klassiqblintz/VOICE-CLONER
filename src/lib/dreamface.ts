@@ -215,7 +215,7 @@ export interface UploadPolicy {
   reqId: string;
 }
 
-async function getUploadPolicy(apiKey?: string | null): Promise<UploadPolicy> {
+export async function getUploadPolicy(apiKey?: string | null): Promise<UploadPolicy> {
   const data = await dreamfacePost(GET_POLICY_PATH, { scene: "Dream-CN" }, { retries: 5, retryDelayMs: 2000, apiKey: apiKey ?? null });
   const host = String(data.host ?? "");
   const dir = String(data.dir ?? "");
@@ -270,6 +270,13 @@ export async function uploadBufferToDreamface(
   }
 
   const result = await dreamfacePost(FINISH_UPLOAD_PATH, { reqId: uploadReqId }, { apiKey: apiKey ?? null });
+  const url = typeof result.url === "string" ? result.url : "";
+  if (!url) throw new DreamfaceApiError("Upload verification failed: no URL returned", -1);
+  return url;
+}
+
+export async function finishDreamfaceUpload(reqId: string, apiKey?: string | null): Promise<string> {
+  const result = await dreamfacePost(FINISH_UPLOAD_PATH, { reqId }, { apiKey: apiKey ?? null });
   const url = typeof result.url === "string" ? result.url : "";
   if (!url) throw new DreamfaceApiError("Upload verification failed: no URL returned", -1);
   return url;
