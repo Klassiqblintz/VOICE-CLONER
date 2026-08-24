@@ -24,6 +24,7 @@ import {
   X,
   Sun,
   Moon,
+  Smile,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,7 @@ const navItems = [
   { href: "/bg-remover", label: "BG Remover", icon: Zap },
   { href: "/image-to-text", label: "Image to Text", icon: ScanText },
   { href: "/media-converter", label: "Media Converter", icon: Clapperboard },
+  { href: "/lipsync", label: "Lip Sync", icon: Smile },
   { href: "/ai-chat", label: "AI Chat", icon: Bot },
 ];
 

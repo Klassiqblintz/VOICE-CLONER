@@ -1,0 +1,925 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  Download,
+  Film,
+  ImageIcon,
+  Loader2,
+  Mic2,
+  Music,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Upload,
+  Video,
+  Wand2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/store/toast";
+import { cn } from "@/lib/utils";
+
+type Mode = "avatar" | "video";
+type AudioMode = "tts" | "upload";
+type LipsyncStatus = "idle" | "uploading" | "queued" | "processing" | "success" | "failed";
+
+interface Voice {
+  id: string;
+  title: string;
+  fishModelId: string;
+  state: string;
+}
+
+const PROMPT_PRESETS = [
+  "A person talking naturally, upper body, studio lighting, photorealistic",
+  "Close-up portrait, expressive face, cinematic lighting",
+  "Half-body, professional, news anchor style, neutral background",
+  "Full portrait, friendly smile, soft bokeh background, 4k detail",
+];
+
+const POLL_INTERVAL_MS = 5000;
+const POLL_TIMEOUT_MS = 600_000;
+
+export function LipsyncStudio() {
+  const [mode, setMode] = useState<Mode>("avatar");
+
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoPreview, setVideoPreview] = useState<string | null>(null);
+
+  const [audioMode, setAudioMode] = useState<AudioMode>("tts");
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [audioPreview, setAudioPreview] = useState<string | null>(null);
+
+  const [voices, setVoices] = useState<Voice[]>([]);
+  const [voicesLoading, setVoicesLoading] = useState(true);
+  const [selectedVoice, setSelectedVoice] = useState("");
+  const [ttsText, setTtsText] = useState("");
+  const [ttsLoading, setTtsLoading] = useState(false);
+  const [generatedAudioBlob, setGeneratedAudioBlob] = useState<Blob | null>(null);
+  const [generatedAudioUrl, setGeneratedAudioUrl] = useState<string | null>(null);
+
+  const [prompt, setPrompt] = useState(PROMPT_PRESETS[0]);
+  const [resolution, setResolution] = useState<"480p" | "720p">("480p");
+  const [videoEnhance, setVideoEnhance] = useState(false);
+  const [lipVersion, setLipVersion] = useState<"1" | "2">("2");
+
+  const [taskId, setTaskId] = useState<string | null>(null);
+  const [status, setStatus] = useState<LipsyncStatus>("idle");
+  const [outputUrl, setOutputUrl] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
+
+  const pollRef = useRef<number | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0);
+  const [dragging, setDragging] = useState<"image" | "video" | "audio" | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/voices");
+        if (!res.ok) throw new Error("Failed to load voices");
+        const data = (await res.json()) as { voices: Voice[] };
+        if (!cancelled) {
+          setVoices(data.voices ?? []);
+          if (data.voices?.length) setSelectedVoice(data.voices[0].id);
+        }
+      } catch {
+        if (!cancelled) toast("Could not load cloned voices", "error");
+      } finally {
+        if (!cancelled) setVoicesLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (pollRef.current) window.clearInterval(pollRef.current);
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+      if (videoPreview) URL.revokeObjectURL(videoPreview);
+      if (audioPreview) URL.revokeObjectURL(audioPreview);
+      if (generatedAudioUrl) URL.revokeObjectURL(generatedAudioUrl);
+    };
+  }, [imagePreview, videoPreview, audioPreview, generatedAudioUrl]);
+
+  const stopPolling = useCallback(() => {
+    if (pollRef.current) {
+      window.clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => stopPolling, [stopPolling]);
+
+  const handleImageFiles = useCallback((files: FileList | File[] | null) => {
+    if (!files) return;
+    const f = Array.from(files).find((x) => x.type.startsWith("image/"));
+    if (!f) {
+      toast("Please select an image file", "error");
+      return;
+    }
+    if (f.size > 20 * 1024 * 1024) {
+      toast("Image too large (max 20 MB)", "error");
+      return;
+    }
+    setImageFile(f);
+    setImagePreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(f);
+    });
+  }, []);
+
+  const handleVideoFiles = useCallback((files: FileList | File[] | null) => {
+    if (!files) return;
+    const f = Array.from(files).find((x) => x.type.startsWith("video/"));
+    if (!f) {
+      toast("Please select a video file", "error");
+      return;
+    }
+    if (f.size > 100 * 1024 * 1024) {
+      toast("Video too large (max 100 MB). Try a shorter clip.", "error");
+      return;
+    }
+    setVideoFile(f);
+    setVideoPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(f);
+    });
+  }, []);
+
+  const handleAudioFiles = useCallback((files: FileList | File[] | null) => {
+    if (!files) return;
+    const f = Array.from(files).find((x) => x.type.startsWith("audio/"));
+    if (!f) {
+      toast("Please select an audio file", "error");
+      return;
+    }
+    if (f.size > 20 * 1024 * 1024) {
+      toast("Audio too large (max 20 MB). Try a shorter clip.", "error");
+      return;
+    }
+    setAudioFile(f);
+    setGeneratedAudioBlob(null);
+    setGeneratedAudioUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setAudioPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(f);
+    });
+  }, []);
+
+  const generateTts = useCallback(async () => {
+    if (!selectedVoice) {
+      toast("Select a cloned voice first", "error");
+      return;
+    }
+    if (!ttsText.trim()) {
+      toast("Type some text to speak", "error");
+      return;
+    }
+    setTtsLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/tts/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: ttsText.trim(),
+          reference_id: selectedVoice,
+          model: "s2.1-pro-free",
+          variants: 1,
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        generationId?: string;
+        variants?: { audioUrl: string }[];
+      };
+      if (!res.ok) throw new Error(data.error || "TTS failed");
+      const variant = data.variants?.[0];
+      if (!variant?.audioUrl) throw new Error("No audio returned from TTS");
+
+      const audioRes = await fetch(variant.audioUrl);
+      if (!audioRes.ok) throw new Error("Could not fetch generated audio");
+      const blob = await audioRes.blob();
+      const url = URL.createObjectURL(blob);
+      setGeneratedAudioBlob(blob);
+      setGeneratedAudioUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return url;
+      });
+      setAudioPreview((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return url;
+      });
+      setAudioFile(null);
+      toast("Voice generated — ready to lip-sync", "success");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "TTS failed";
+      toast(msg, "error");
+      setErrorMsg(msg);
+    } finally {
+      setTtsLoading(false);
+    }
+  }, [selectedVoice, ttsText]);
+
+  const getEffectiveAudioFile = useCallback(async (): Promise<File | null> => {
+    if (audioMode === "upload" && audioFile) return audioFile;
+    if (generatedAudioBlob) {
+      return new File([generatedAudioBlob], "tts-audio.mp3", { type: "audio/mpeg" });
+    }
+    return null;
+  }, [audioMode, audioFile, generatedAudioBlob]);
+
+  const pollStatus = useCallback(
+    async (id: string, startedAt: number) => {
+      try {
+        const res = await fetch(`/api/lipsync/status?taskId=${encodeURIComponent(id)}`);
+        const data = (await res.json()) as {
+          error?: string;
+          status?: LipsyncStatus;
+          outputUrl?: string | null;
+          reason?: string | null;
+          code?: number;
+        };
+        if (!res.ok) {
+          if (res.status === 401) throw new Error("Please log in again");
+          throw new Error(data.error || `Status check failed (${res.status})`);
+        }
+        const st = (data.status as LipsyncStatus) ?? "processing";
+        if (st === "success" && data.outputUrl) {
+          setStatus("success");
+          setOutputUrl(data.outputUrl);
+          stopPolling();
+          toast("Video ready!", "success");
+          try {
+            const h = JSON.parse(localStorage.getItem("lipsync-history") || "[]") as unknown[];
+            const entry = {
+              taskId: id,
+              mode,
+              outputUrl: data.outputUrl,
+              createdAt: new Date().toISOString(),
+            };
+            localStorage.setItem("lipsync-history", JSON.stringify([entry, ...h].slice(0, 20)));
+          } catch {
+            /* ignore */
+          }
+          return;
+        }
+        if (st === "failed") {
+          setStatus("failed");
+          setReason(data.reason || "Task failed");
+          setErrorMsg(data.reason || "Generation failed");
+          stopPolling();
+          return;
+        }
+        if (st === "processing" || st === "queued") {
+          setStatus(st);
+        }
+        if (Date.now() - startedAt > POLL_TIMEOUT_MS) {
+          setStatus("failed");
+          setErrorMsg("Timed out waiting for result (10 min). Try again.");
+          stopPolling();
+        }
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "Poll failed";
+        if (Date.now() - startedAt > POLL_TIMEOUT_MS) {
+          setStatus("failed");
+          setErrorMsg(msg);
+          stopPolling();
+        }
+      }
+    },
+    [mode, stopPolling]
+  );
+
+  const submit = useCallback(async () => {
+    setErrorMsg(null);
+    setReason(null);
+    setOutputUrl(null);
+
+    const audioForSubmit = await getEffectiveAudioFile();
+    if (!audioForSubmit) {
+      toast(audioMode === "tts" ? "Generate audio first (pick a voice + type text)" : "Upload an audio file", "error");
+      return;
+    }
+
+    if (mode === "avatar") {
+      if (!imageFile) {
+        toast("Upload a portrait photo", "error");
+        return;
+      }
+      if (!prompt.trim()) {
+        toast("Add a prompt describing the avatar style", "error");
+        return;
+      }
+    } else {
+      if (!videoFile) {
+        toast("Upload a video", "error");
+        return;
+      }
+    }
+
+    setStatus("uploading");
+    try {
+      const form = new FormData();
+      if (mode === "avatar") {
+        form.append("image", imageFile as Blob, imageFile?.name ?? "image.jpg");
+        form.append("audio", audioForSubmit, audioForSubmit.name || "audio.mp3");
+        form.append("prompt", prompt.trim());
+        form.append("resolution", resolution);
+        const res = await fetch("/api/lipsync/dreamavatar", { method: "POST", body: form });
+        const data = (await res.json()) as { taskId?: string; error?: string; code?: number };
+        if (!res.ok) throw new Error(data.error || `DreamAvatar failed (${res.status})`);
+        if (!data.taskId) throw new Error("No taskId returned");
+        setTaskId(data.taskId);
+        setStatus("queued");
+        toast("Job queued — polling for result…", "info");
+        const startedAt = Date.now();
+        await pollStatus(data.taskId, startedAt);
+        pollRef.current = window.setInterval(() => void pollStatus(data.taskId as string, startedAt), POLL_INTERVAL_MS);
+        return;
+      }
+
+      form.append("video", videoFile as Blob, videoFile?.name ?? "video.mp4");
+      form.append("audio", audioForSubmit, audioForSubmit.name || "audio.mp3");
+      form.append("version", lipVersion);
+      if (videoEnhance) form.append("videoEnhance", "1");
+      const res = await fetch("/api/lipsync/lipsync", { method: "POST", body: form });
+      const data = (await res.json()) as { taskId?: string; error?: string; code?: number };
+      if (!res.ok) throw new Error(data.error || `Lip-sync failed (${res.status})`);
+      if (!data.taskId) throw new Error("No taskId returned");
+      setTaskId(data.taskId);
+      setStatus("queued");
+      toast("Job queued — polling for result…", "info");
+      const startedAt = Date.now();
+      await pollStatus(data.taskId, startedAt);
+      pollRef.current = window.setInterval(() => void pollStatus(data.taskId as string, startedAt), POLL_INTERVAL_MS);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Failed to start job";
+      setErrorMsg(msg);
+      setStatus("failed");
+      toast(msg, "error");
+    }
+  }, [
+    audioMode,
+    getEffectiveAudioFile,
+    imageFile,
+    lipVersion,
+    mode,
+    pollStatus,
+    prompt,
+    resolution,
+    videoEnhance,
+    videoFile,
+  ]);
+
+  const reset = useCallback(() => {
+    stopPolling();
+    setTaskId(null);
+    setStatus("idle");
+    setOutputUrl(null);
+    setErrorMsg(null);
+    setReason(null);
+  }, [stopPolling]);
+
+  const isBusy = status === "uploading" || status === "queued" || status === "processing";
+
+  return (
+    <div className="space-y-6">
+      <div className="glass-card flex flex-wrap gap-1 rounded-xl p-1.5">
+        <button
+          type="button"
+          onClick={() => setMode("avatar")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-medium transition-colors",
+            mode === "avatar"
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          )}
+        >
+          <Wand2 className="h-4 w-4" />
+          Photo Avatar
+          <span className="hidden sm:inline text-xs opacity-70">image + audio → video</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("video")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-medium transition-colors",
+            mode === "video"
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          )}
+        >
+          <Film className="h-4 w-4" />
+          Video Lip-Sync
+          <span className="hidden sm:inline text-xs opacity-70">video + audio → synced</span>
+        </button>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-6">
+          {mode === "avatar" ? (
+            <div className="glass-card rounded-2xl p-5">
+              <div className="mb-3 flex items-center gap-2">
+                <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                <Label className="text-sm font-semibold text-foreground">Portrait photo</Label>
+                <span className="text-xs text-muted-foreground">PNG / JPG / WebP · max 20 MB</span>
+              </div>
+              <div
+                className={cn(
+                  "group relative flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors",
+                  dragging === "image" ? "border-accent bg-accent/5" : "border-border bg-muted/40",
+                  imagePreview && "border-solid bg-card p-2"
+                )}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging("image");
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  dragDepth.current = Math.max(0, dragDepth.current - 1);
+                  if (dragDepth.current === 0) setDragging(null);
+                }}
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  dragDepth.current += 1;
+                  setDragging("image");
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  dragDepth.current = 0;
+                  setDragging(null);
+                  handleImageFiles(e.dataTransfer.files);
+                }}
+              >
+                {imagePreview ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imagePreview} alt="Portrait preview" className="max-h-[320px] w-full rounded-lg object-contain" />
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()}>
+                        Change photo
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setImageFile(null);
+                          if (imagePreview) URL.revokeObjectURL(imagePreview);
+                          setImagePreview(null);
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Upload className={cn("h-8 w-8", dragging === "image" ? "text-accent" : "text-muted-foreground")} />
+                    <p className="text-sm text-muted-foreground">
+                      Drop a portrait here or{" "}
+                      <button
+                        type="button"
+                        className="font-medium text-foreground underline underline-offset-2"
+                        onClick={() => imageInputRef.current?.click()}
+                      >
+                        browse
+                      </button>
+                    </p>
+                    <p className="text-xs text-muted-foreground">Frontal face, good lighting works best</p>
+                  </>
+                )}
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleImageFiles(e.target.files)}
+                />
+              </div>
+
+              <div className="mt-4 space-y-3">
+                <Label className="text-xs text-muted-foreground">Avatar prompt</Label>
+                <Textarea
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  placeholder="Describe the avatar style…"
+                  rows={2}
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {PROMPT_PRESETS.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPrompt(p)}
+                      className={cn(
+                        "rounded-full border px-3 py-1 text-xs transition-colors",
+                        prompt === p
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border bg-card text-muted-foreground hover:bg-muted"
+                      )}
+                    >
+                      {p.slice(0, 28)}…
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <Label className="mb-1 block text-xs text-muted-foreground">Resolution</Label>
+                <Select value={resolution} onChange={(e) => setResolution(e.target.value as "480p" | "720p")}>
+                  <option value="480p">480p — faster, fewer credits</option>
+                  <option value="720p">720p — sharper</option>
+                </Select>
+              </div>
+            </div>
+          ) : (
+            <div className="glass-card rounded-2xl p-5">
+              <div className="mb-3 flex items-center gap-2">
+                <Video className="h-4 w-4 text-muted-foreground" />
+                <Label className="text-sm font-semibold text-foreground">Source video</Label>
+                <span className="text-xs text-muted-foreground">MP4 / MOV / WebM · max 100 MB</span>
+              </div>
+              <div
+                className={cn(
+                  "group relative flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors",
+                  dragging === "video" ? "border-accent bg-accent/5" : "border-border bg-muted/40",
+                  videoPreview && "border-solid bg-card p-2"
+                )}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging("video");
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  dragDepth.current = Math.max(0, dragDepth.current - 1);
+                  if (dragDepth.current === 0) setDragging(null);
+                }}
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  dragDepth.current += 1;
+                  setDragging("video");
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  dragDepth.current = 0;
+                  setDragging(null);
+                  handleVideoFiles(e.dataTransfer.files);
+                }}
+              >
+                {videoPreview ? (
+                  <>
+                    <video src={videoPreview} controls className="max-h-[320px] w-full rounded-lg bg-black" playsInline />
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => videoInputRef.current?.click()}>
+                        Change video
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setVideoFile(null);
+                          if (videoPreview) URL.revokeObjectURL(videoPreview);
+                          setVideoPreview(null);
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Film className={cn("h-8 w-8", dragging === "video" ? "text-accent" : "text-muted-foreground")} />
+                    <p className="text-sm text-muted-foreground">
+                      Drop a video here or{" "}
+                      <button
+                        type="button"
+                        className="font-medium text-foreground underline underline-offset-2"
+                        onClick={() => videoInputRef.current?.click()}
+                      >
+                        browse
+                      </button>
+                    </p>
+                    <p className="text-xs text-muted-foreground">Face clearly visible, 10–30s works best</p>
+                  </>
+                )}
+                <input
+                  ref={videoInputRef}
+                  type="file"
+                  accept="video/*"
+                  className="hidden"
+                  onChange={(e) => handleVideoFiles(e.target.files)}
+                />
+              </div>
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label className="mb-1 block text-xs text-muted-foreground">Version</Label>
+                  <Select value={lipVersion} onChange={(e) => setLipVersion(e.target.value as "1" | "2")}>
+                    <option value="2">v2.0 — best sync + vocal split</option>
+                    <option value="1">v1 — fast</option>
+                  </Select>
+                </div>
+                <label className="flex items-center gap-2 pt-6 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={videoEnhance}
+                    onChange={(e) => setVideoEnhance(e.target.checked)}
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  Enhance output
+                </label>
+              </div>
+            </div>
+          )}
+
+          <div className="glass-card rounded-2xl p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Music className="h-4 w-4 text-muted-foreground" />
+                <Label className="text-sm font-semibold text-foreground">Audio</Label>
+              </div>
+              <div className="flex gap-1 rounded-lg bg-muted p-1">
+                <button
+                  type="button"
+                  onClick={() => setAudioMode("tts")}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                    audioMode === "tts" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <span className="inline-flex items-center gap-1">
+                    <Mic2 className="h-3.5 w-3.5" />
+                    Cloned voice
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAudioMode("upload")}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                    audioMode === "upload" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <span className="inline-flex items-center gap-1">
+                    <Upload className="h-3.5 w-3.5" />
+                    Upload
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {audioMode === "tts" ? (
+              <div className="space-y-3">
+                <div>
+                  <Label className="mb-1 block text-xs text-muted-foreground">Voice</Label>
+                  <Select
+                    value={selectedVoice}
+                    disabled={voicesLoading || voices.length === 0}
+                    onChange={(e) => setSelectedVoice(e.target.value)}
+                  >
+                    {voicesLoading && <option value="">Loading voices…</option>}
+                    {!voicesLoading && voices.length === 0 && <option value="">No cloned voices yet — clone one first</option>}
+                    {voices.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.title}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label className="mb-1 block text-xs text-muted-foreground">Text to speak (max ~30s for best credits)</Label>
+                  <Textarea
+                    value={ttsText}
+                    onChange={(e) => setTtsText(e.target.value)}
+                    placeholder="Hello! This is my cloned voice speaking…"
+                    rows={3}
+                    maxLength={600}
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">{ttsText.length}/600</p>
+                </div>
+                <Button type="button" variant="outline" onClick={generateTts} loading={ttsLoading} disabled={!selectedVoice || !ttsText.trim()}>
+                  {!ttsLoading && <Sparkles className="h-4 w-4" />}
+                  Generate voice
+                </Button>
+                {generatedAudioUrl && (
+                  <div className="rounded-xl border border-border bg-muted/40 p-3">
+                    <p className="mb-2 text-xs font-medium text-foreground">Generated preview</p>
+                    <audio src={generatedAudioUrl} controls className="w-full" />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div
+                className={cn(
+                  "flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors",
+                  dragging === "audio" ? "border-accent bg-accent/5" : "border-border bg-muted/40"
+                )}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging("audio");
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  dragDepth.current = Math.max(0, dragDepth.current - 1);
+                  if (dragDepth.current === 0) setDragging(null);
+                }}
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  dragDepth.current += 1;
+                  setDragging("audio");
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  dragDepth.current = 0;
+                  setDragging(null);
+                  handleAudioFiles(e.dataTransfer.files);
+                }}
+              >
+                {audioPreview && audioFile ? (
+                  <>
+                    <p className="text-sm font-medium text-foreground">{audioFile.name}</p>
+                    <audio src={audioPreview} controls className="w-full max-w-sm" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setAudioFile(null);
+                        if (audioPreview) URL.revokeObjectURL(audioPreview);
+                        setAudioPreview(null);
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  </>
+                ) : generatedAudioUrl ? (
+                  <>
+                    <p className="text-sm font-medium text-foreground">Using generated voice</p>
+                    <audio src={generatedAudioUrl} controls className="w-full max-w-sm" />
+                  </>
+                ) : (
+                  <>
+                    <Music className={cn("h-6 w-6", dragging === "audio" ? "text-accent" : "text-muted-foreground")} />
+                    <p className="text-sm text-muted-foreground">
+                      Drop audio here or{" "}
+                      <button
+                        type="button"
+                        className="font-medium text-foreground underline underline-offset-2"
+                        onClick={() => audioInputRef.current?.click()}
+                      >
+                        browse
+                      </button>
+                    </p>
+                    <p className="text-xs text-muted-foreground">MP3 / WAV / M4A · max 20 MB</p>
+                  </>
+                )}
+                <input
+                  ref={audioInputRef}
+                  type="file"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={(e) => handleAudioFiles(e.target.files)}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="glass-card rounded-2xl p-5">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Sparkles className="h-4 w-4" />
+              Create
+            </h3>
+            <p className="mb-4 text-xs text-muted-foreground">
+              {mode === "avatar"
+                ? "Photo + audio→talking avatar via DreamAvatar 3.0 Fast (4–15s, ~2 credits for 30s HD)."
+                : "Video + audio→lip-synced video via LipSync 2.0. Keep clips under 30s for best results."}
+            </p>
+
+            <div className="space-y-3">
+              <Button type="button" onClick={submit} loading={isBusy} disabled={isBusy} className="w-full" size="lg">
+                {!isBusy && <Play className="h-4 w-4" />}
+                {status === "uploading"
+                  ? "Uploading to DreamFace…"
+                  : status === "queued"
+                    ? "Queued…"
+                    : status === "processing"
+                      ? "Generating…"
+                      : mode === "avatar"
+                        ? "Generate Talking Avatar"
+                        : "Generate Lip-Sync"}
+              </Button>
+
+              {taskId && (
+                <p className="break-all text-center text-xs text-muted-foreground">
+                  Task: <span className="font-mono text-foreground">{taskId}</span>
+                </p>
+              )}
+
+              {(status === "queued" || status === "processing" || status === "uploading") && (
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {status === "uploading" ? "Uploading files to DreamFace…" : "DreamFace is generating — polling every 5s…"}
+                </div>
+              )}
+
+              {status === "success" && outputUrl && (
+                <div className="space-y-3">
+                  <div className="overflow-hidden rounded-xl border border-border bg-black">
+                    <video src={outputUrl} controls autoPlay playsInline className="w-full" />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => {
+                        const a = document.createElement("a");
+                        a.href = outputUrl;
+                        a.download = `lipsync-${taskId ?? Date.now()}.mp4`;
+                        a.target = "_blank";
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                      }}
+                    >
+                      <Download className="h-4 w-4" />
+                      Download MP4
+                    </Button>
+                    <Button type="button" variant="ghost" onClick={reset}>
+                      <RotateCcw className="h-4 w-4" />
+                      New
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {status === "failed" && (
+                <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3">
+                  <p className="flex items-center gap-2 text-sm font-medium text-destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    Generation failed
+                  </p>
+                  <p className="mt-1 break-words text-xs text-muted-foreground">{errorMsg ?? reason ?? "Unknown error"}</p>
+                  <Button type="button" variant="outline" size="sm" className="mt-3" onClick={reset}>
+                    Try again
+                  </Button>
+                </div>
+              )}
+
+              {errorMsg && status === "idle" && (
+                <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3">
+                  <p className="text-xs text-destructive">{errorMsg}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
+              <p className="font-medium text-foreground">How it works</p>
+              <ol className="mt-1 list-decimal space-y-1 pl-4">
+                <li>Your files are uploaded to DreamFace (api.newportai.com) for processing.</li>
+                <li>We poll every 5s until the video is ready (usually 15–60s).</li>
+                <li>Result is a public MP4 URL — download or share it. History saved locally.</li>
+              </ol>
+              <p className="mt-2">
+                Need an API key? Get 50 free credits at{" "}
+                <a href="https://api.newportai.com" target="_blank" rel="noreferrer" className="underline">
+                  api.newportai.com
+                </a>{" "}
+                → add <code className="rounded bg-card px-1 py-0.5">DREAMFACE_API_KEY</code> to env.
+              </p>
+            </div>
+          </div>
+
+          <div className="glass-card rounded-2xl p-4">
+            <h4 className="mb-2 text-xs font-semibold text-foreground">Tips</h4>
+            <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
+              <li>Portrait: frontal, neutral expression, good lighting, no sunglasses.</li>
+              <li>Audio: clear speech, minimal music/background noise.</li>
+              <li>Keep clips 10–30s for fastest/cheapest results.</li>
+              <li>Cloned voices work great — generate TTS here, then lip-sync.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
