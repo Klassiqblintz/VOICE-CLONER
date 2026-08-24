@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { auth, AuthError } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { DreamfaceAuthError, DreamfaceApiError, pollTask } from "@/lib/dreamface";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
+  let authedUser;
   try {
-    await auth();
+    authedUser = await auth();
   } catch (e) {
     if (e instanceof AuthError) {
       return NextResponse.json({ error: e.message }, { status: 401 });
@@ -20,8 +22,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "taskId query param is required" }, { status: 400 });
   }
 
+  const profile = await prisma.user.findUnique({ where: { id: authedUser.id }, select: { dreamfaceApiKey: true } });
+  const dreamfaceKey = profile?.dreamfaceApiKey?.trim() || null;
+
   try {
-    const result = await pollTask(taskId);
+    const result = await pollTask(taskId, dreamfaceKey);
     return NextResponse.json(
       {
         taskId: result.taskId,

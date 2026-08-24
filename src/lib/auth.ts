@@ -5,7 +5,7 @@ import type { User } from "@/generated/prisma/client";
 
 export type AppUser = Pick<
   User,
-  "id" | "name" | "email" | "image" | "fishApiKey" | "referralCode" | "referredBy"
+  "id" | "name" | "email" | "image" | "fishApiKey" | "dreamfaceApiKey" | "referralCode" | "referredBy"
 >;
 
 export class AuthError extends Error {

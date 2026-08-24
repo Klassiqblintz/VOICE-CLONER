@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth, AuthError } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import {
   DreamfaceAuthError,
   DreamfaceApiError,
@@ -39,7 +40,8 @@ function isHttpUrl(s: string): boolean {
 async function resolveToUrl(
   file: File | null,
   urlField: string | null,
-  label: string
+  label: string,
+  apiKey?: string | null
 ): Promise<string> {
   if (file && file.size > 0) {
     if (file.size > MAX_FILE_BYTES) {
@@ -48,21 +50,24 @@ async function resolveToUrl(
     const buf = Buffer.from(await file.arrayBuffer());
     const mime = file.type || "application/octet-stream";
     const name = file.name || `${label}-${Date.now()}`;
-    return uploadBufferToDreamface(buf, name, mime);
+    return uploadBufferToDreamface(buf, name, mime, apiKey ?? null);
   }
   if (urlField && isHttpUrl(urlField.trim())) return urlField.trim();
   throw new Error(`Provide ${label} as a file upload or a public https URL`);
 }
 
 export async function POST(req: Request) {
+  let authedUser;
   try {
-    await auth();
+    authedUser = await auth();
   } catch (e) {
     if (e instanceof AuthError) {
       return NextResponse.json({ error: e.message }, { status: 401 });
     }
     throw e;
   }
+  const profile = await prisma.user.findUnique({ where: { id: authedUser.id }, select: { dreamfaceApiKey: true } });
+  const dreamfaceKey = profile?.dreamfaceApiKey?.trim() || null;
 
   let form: FormData;
   try {
@@ -103,11 +108,11 @@ export async function POST(req: Request) {
 
   try {
     const [imageUrl, audioUrl] = await Promise.all([
-      resolveToUrl(imageFile, imageUrlField, "image"),
-      resolveToUrl(audioFile, audioUrlField, "audio"),
+      resolveToUrl(imageFile, imageUrlField, "image", dreamfaceKey),
+      resolveToUrl(audioFile, audioUrlField, "audio", dreamfaceKey),
     ]);
 
-    const taskId = await submitDreamAvatar({ imageUrl, audioUrl, prompt: promptRaw, resolution });
+    const taskId = await submitDreamAvatar({ imageUrl, audioUrl, prompt: promptRaw, resolution, apiKey: dreamfaceKey });
     return NextResponse.json({ taskId }, { status: 201 });
   } catch (e) {
     if (e instanceof DreamfaceAuthError) {

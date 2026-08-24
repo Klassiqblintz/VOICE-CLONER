@@ -3,13 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
+  Coins,
   Download,
+  Eye,
+  EyeOff,
   Film,
   ImageIcon,
+  KeyRound,
   Loader2,
   Mic2,
   Music,
   Play,
+  RefreshCw,
   RotateCcw,
   Sparkles,
   Upload,
@@ -17,6 +22,8 @@ import {
   Wand2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -76,6 +83,16 @@ export function LipsyncStudio() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
 
+  const [credits, setCredits] = useState<number | null>(null);
+  const [creditsLoading, setCreditsLoading] = useState(true);
+  const [hasDreamKey, setHasDreamKey] = useState(false);
+  const [maskedKey, setMaskedKey] = useState<string | null>(null);
+  const [keySource, setKeySource] = useState<"user" | "env" | "none">("none");
+  const [keyDialogOpen, setKeyDialogOpen] = useState(false);
+  const [keyInput, setKeyInput] = useState("");
+  const [keySaving, setKeySaving] = useState(false);
+  const [showKey, setShowKey] = useState(false);
+
   const pollRef = useRef<number | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -104,6 +121,82 @@ export function LipsyncStudio() {
       cancelled = true;
     };
   }, []);
+
+  const fetchCredits = useCallback(async () => {
+    setCreditsLoading(true);
+    try {
+      const res = await fetch("/api/lipsync/credits");
+      const data = (await res.json()) as {
+        credits?: number | null;
+        hasKey?: boolean;
+        maskedKey?: string | null;
+        source?: "user" | "env" | "none";
+      };
+      if (res.ok) {
+        setCredits(typeof data.credits === "number" ? data.credits : null);
+        setHasDreamKey(Boolean(data.hasKey));
+        setMaskedKey(data.maskedKey ?? null);
+        setKeySource(data.source ?? "none");
+      }
+    } catch {
+      /* ignore */
+    } finally {
+      setCreditsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchCredits();
+  }, [fetchCredits]);
+
+  const saveDreamKey = useCallback(async () => {
+    const v = keyInput.trim();
+    if (!v) {
+      toast("Paste your DreamFace API key (sk-…)", "error");
+      return;
+    }
+    setKeySaving(true);
+    try {
+      const res = await fetch("/api/lipsync/key", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: v }),
+      });
+      const data = (await res.json()) as { error?: string; maskedKey?: string | null; credits?: number | null; hasKey?: boolean };
+      if (!res.ok) throw new Error(data.error || "Failed to save key");
+      setHasDreamKey(Boolean(data.hasKey));
+      setMaskedKey(data.maskedKey ?? null);
+      if (typeof data.credits === "number") setCredits(data.credits);
+      else await fetchCredits();
+      setKeySource("user");
+      setKeyInput("");
+      setKeyDialogOpen(false);
+      toast(data.credits != null ? `Key activated — ${data.credits} credits` : "DreamFace key saved", "success");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Failed to save key", "error");
+    } finally {
+      setKeySaving(false);
+    }
+  }, [keyInput, fetchCredits]);
+
+  const removeDreamKey = useCallback(async () => {
+    setKeySaving(true);
+    try {
+      const res = await fetch("/api/lipsync/key", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: "" }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "Failed to remove key");
+      await fetchCredits();
+      toast("Personal key removed — using shared key", "success");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Failed to remove key", "error");
+    } finally {
+      setKeySaving(false);
+    }
+  }, [fetchCredits]);
 
   useEffect(() => {
     return () => {
@@ -266,6 +359,7 @@ export function LipsyncStudio() {
           setStatus("success");
           setOutputUrl(data.outputUrl);
           stopPolling();
+          void fetchCredits();
           toast("Video ready!", "success");
           try {
             const h = JSON.parse(localStorage.getItem("lipsync-history") || "[]") as unknown[];
@@ -305,7 +399,7 @@ export function LipsyncStudio() {
         }
       }
     },
-    [mode, stopPolling]
+    [mode, stopPolling, fetchCredits]
   );
 
   const submit = useCallback(async () => {
@@ -402,6 +496,103 @@ export function LipsyncStudio() {
 
   return (
     <div className="space-y-6">
+      <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-xl p-3">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-sm font-medium text-foreground">
+            <Coins className="h-4 w-4 text-muted-foreground" />
+            {creditsLoading ? "Checking credits…" : credits != null ? `${credits} credits left` : hasDreamKey || keySource !== "none" ? "Credits unavailable" : "No key set"}
+          </span>
+          {maskedKey && (
+            <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
+              <KeyRound className="h-3.5 w-3.5" />
+              <span className="font-mono">{showKey ? maskedKey.replace(/•/g, "") : maskedKey}</span>
+              <button type="button" onClick={() => setShowKey((v) => !v)} className="rounded p-1 hover:bg-muted" aria-label={showKey ? "Hide key" : "Reveal key"}>
+                {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </button>
+              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase tracking-wide">{keySource === "user" ? "Your key" : "Shared"}</span>
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="ghost" size="sm" onClick={() => void fetchCredits()} disabled={creditsLoading}>
+            <RefreshCw className={cn("h-4 w-4", creditsLoading && "animate-spin")} />
+            Refresh
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setKeyDialogOpen(true)}>
+            <KeyRound className="h-4 w-4" />
+            {hasDreamKey ? "Change API key" : "Activate API key"}
+          </Button>
+        </div>
+      </div>
+
+      <Dialog open={keyDialogOpen} onOpenChange={setKeyDialogOpen} title="DreamFace API key" description="Bring your own key — your 50 free credits, your usage. Stored per account, masked by default.">
+        <div className="space-y-4">
+          <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+            Get a free key at{" "}
+            <a href="https://api.newportai.com" target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-2">
+              api.newportai.com
+            </a>{" "}
+            (50 credits, no card). We validate before saving — no generation attempted until the key is good.
+          </div>
+          {maskedKey && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2">
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                <KeyRound className="h-4 w-4" />
+                Current: <span className="font-mono text-foreground">{showKey ? maskedKey : maskedKey}</span>
+              </span>
+              <button type="button" onClick={() => setShowKey((v) => !v)} className="rounded p-1 hover:bg-muted">
+                {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="dreamface-key" className="flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-muted-foreground" />
+              DreamFace API key
+            </Label>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Input
+                  id="dreamface-key"
+                  type={showKey ? "text" : "password"}
+                  placeholder="sk-…"
+                  value={keyInput}
+                  onChange={(e) => setKeyInput(e.target.value)}
+                  disabled={keySaving}
+                  autoComplete="off"
+                  className="pr-9"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowKey((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                  aria-label={showKey ? "Hide" : "Show"}
+                >
+                  {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="flex justify-between gap-2">
+            {hasDreamKey ? (
+              <Button type="button" variant="ghost" onClick={removeDreamKey} disabled={keySaving} loading={keySaving}>
+                Use shared key
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" onClick={() => setKeyDialogOpen(false)} disabled={keySaving}>
+                Cancel
+              </Button>
+              <Button type="button" onClick={saveDreamKey} disabled={keySaving || !keyInput.trim()} loading={keySaving}>
+                Validate & Save
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Dialog>
+
       <div className="glass-card flex flex-wrap gap-1 rounded-xl p-1.5">
         <button
           type="button"
