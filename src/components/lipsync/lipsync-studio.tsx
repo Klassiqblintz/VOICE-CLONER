@@ -503,6 +503,37 @@ export function LipsyncStudio() {
         (videoFile && videoFile.size > DIRECT_THRESHOLD) ||
         audioForSubmit.size > DIRECT_THRESHOLD;
 
+      const submitWithBusyRetry = async (
+        url: string,
+        form: FormData,
+        label: string
+      ): Promise<{ taskId: string }> => {
+        const delays = [5000, 10000, 20000, 30000];
+        let lastErr: string | null = null;
+        let lastCode: number | undefined;
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          const res = await fetch(url, { method: "POST", body: form });
+          const data = (await parseJsonOrText(res)) as { taskId?: string; error?: string; code?: number };
+          if (res.ok && data.taskId) return { taskId: data.taskId as string };
+          const code = (data.code as number | undefined) ?? (String(data.error).includes("13015") ? 13015 : undefined);
+          const isBusy = code === 13015 || String(data.error ?? "").toLowerCase().includes("service busy");
+          lastErr = (data.error as string) || `${label} failed (${res.status})`;
+          lastCode = code;
+          if (isBusy && attempt < delays.length) {
+            const wait = delays[attempt];
+            setStatus("queued");
+            setErrorMsg(`Free-tier queue busy — retrying in ${Math.round(wait / 1000)}s… (attempt ${attempt + 1}/${delays.length})`);
+            toast(`DreamFace busy — retrying in ${Math.round(wait / 1000)}s…`, "info");
+            await new Promise((r) => setTimeout(r, wait));
+            continue;
+          }
+          const err = new Error(lastErr) as Error & { code?: number };
+          (err as unknown as Record<string, unknown>).code = lastCode;
+          throw err;
+        }
+        throw new Error(lastErr || "Service busy — please try again");
+      };
+
       if (mode === "avatar") {
         const form = new FormData();
         if (shouldDirect) {
@@ -518,16 +549,14 @@ export function LipsyncStudio() {
         }
         form.append("prompt", prompt.trim());
         form.append("resolution", resolution);
-        const res = await fetch("/api/lipsync/dreamavatar", { method: "POST", body: form });
-        const data = (await parseJsonOrText(res)) as { taskId?: string; error?: string; code?: number };
-        if (!res.ok) throw new Error((data.error as string) || `DreamAvatar failed (${res.status})`);
-        if (!data.taskId) throw new Error("No taskId returned");
-        setTaskId(data.taskId as string);
+        const { taskId } = await submitWithBusyRetry("/api/lipsync/dreamavatar", form, "DreamAvatar");
+        setTaskId(taskId);
         setStatus("queued");
+        setErrorMsg(null);
         toast("Job queued — polling for result…", "info");
         const startedAt = Date.now();
-        await pollStatus(data.taskId as string, startedAt);
-        pollRef.current = window.setInterval(() => void pollStatus(data.taskId as string, startedAt), POLL_INTERVAL_MS);
+        await pollStatus(taskId, startedAt);
+        pollRef.current = window.setInterval(() => void pollStatus(taskId, startedAt), POLL_INTERVAL_MS);
         return;
       }
 
@@ -545,18 +574,19 @@ export function LipsyncStudio() {
       }
       form2.append("version", lipVersion);
       if (videoEnhance) form2.append("videoEnhance", "1");
-      const res = await fetch("/api/lipsync/lipsync", { method: "POST", body: form2 });
-      const data = (await parseJsonOrText(res)) as { taskId?: string; error?: string; code?: number };
-      if (!res.ok) throw new Error((data.error as string) || `Lip-sync failed (${res.status})`);
-      if (!data.taskId) throw new Error("No taskId returned");
-      setTaskId(data.taskId);
+      const { taskId } = await submitWithBusyRetry("/api/lipsync/lipsync", form2, "Lip-sync");
+      setTaskId(taskId);
       setStatus("queued");
+      setErrorMsg(null);
       toast("Job queued — polling for result…", "info");
       const startedAt = Date.now();
-      await pollStatus(data.taskId, startedAt);
-      pollRef.current = window.setInterval(() => void pollStatus(data.taskId as string, startedAt), POLL_INTERVAL_MS);
+      await pollStatus(taskId, startedAt);
+      pollRef.current = window.setInterval(() => void pollStatus(taskId, startedAt), POLL_INTERVAL_MS);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Failed to start job";
+      let msg = e instanceof Error ? e.message : "Failed to start job";
+      if (/service busy/i.test(msg) || String((e as unknown as Record<string, unknown>)?.code) === "13015") {
+        msg = "DreamFace free-tier queue is busy — we retried 4× automatically. Please wait 2–3 minutes and try again, or top up at api.newportai.com for priority queue. Tip: use a shorter clip (10–15s) and 480p to use fewer credits.";
+      }
       setErrorMsg(msg);
       setStatus("failed");
       toast(msg, "error");
@@ -1119,9 +1149,14 @@ export function LipsyncStudio() {
               )}
 
               {(status === "queued" || status === "processing" || status === "uploading") && (
-                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  {status === "uploading" ? "Uploading files to DreamFace…" : "DreamFace is generating — polling every 5s…"}
+                <div className="space-y-1 text-center">
+                  <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {status === "uploading" ? "Uploading files to DreamFace…" : "DreamFace is generating — polling every 5s…"}
+                  </div>
+                  {errorMsg && /service busy|retrying|queue/i.test(errorMsg) && (
+                    <p className="text-xs text-amber-600">{errorMsg}</p>
+                  )}
                 </div>
               )}
 
