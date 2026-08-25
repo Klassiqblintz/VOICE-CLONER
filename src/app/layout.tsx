@@ -5,6 +5,7 @@ import { Providers } from "@/app/providers";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeInit } from "@/components/theme-init";
 import { ErrorBoundary, HydrationErrorBoundary } from "@/components/error-boundary";
+import { NativeInit } from "@/components/native-init";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -53,10 +54,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ErrorBoundary name="Root">
             <HydrationErrorBoundary>
               <div className="relative z-10 flex flex-1 flex-col overflow-x-clip">{children}</div>
+              <NativeInit />
               <Toaster />
             </HydrationErrorBoundary>
           </ErrorBoundary>
         </Providers>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}`,
+          }}
+        />
       </body>
     </html>
   );

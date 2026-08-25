@@ -1,0 +1,10 @@
+import fs from "fs";
+const pkg = JSON.parse(fs.readFileSync("package.json","utf8"));
+const vName = pkg.version || "0.1.0";
+const parts = vName.split(".").map(Number);
+const vCode = parts[0]*10000 + parts[1]*100 + parts[2];
+let gradle = fs.readFileSync("android/app/build.gradle","utf8");
+gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${vCode}`);
+gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${vName}"`);
+fs.writeFileSync("android/app/build.gradle", gradle);
+console.log(`Bumped android to ${vName} (${vCode})`);
