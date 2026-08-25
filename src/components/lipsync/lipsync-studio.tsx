@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
+  Camera,
   Coins,
   Download,
   Eye,
@@ -16,6 +17,7 @@ import {
   Play,
   RefreshCw,
   RotateCcw,
+  Share2,
   Sparkles,
   Upload,
   Video,
@@ -606,6 +608,31 @@ export function LipsyncStudio() {
     videoFile,
   ]);
 
+  const handleCamera = useCallback(async () => {
+    try {
+      const { pickCameraPhoto, hapticImpact } = await import("@/lib/native");
+      const file = await pickCameraPhoto();
+      if (file) {
+        handleImageFiles([file]);
+        hapticImpact();
+        toast("Photo captured", "success");
+      }
+    } catch {
+      toast("Camera not available — use browse instead", "error");
+    }
+  }, [handleImageFiles]);
+
+  const handleShare = useCallback(async () => {
+    if (!outputUrl) return;
+    try {
+      const { shareFile, hapticImpact } = await import("@/lib/native");
+      hapticImpact();
+      await shareFile(outputUrl, "Lip Sync Video", "Generated with Klassiq Klones — www.webdeploy.click");
+    } catch {
+      window.open(outputUrl, "_blank");
+    }
+  }, [outputUrl]);
+
   const reset = useCallback(() => {
     stopPolling();
     setTaskId(null);
@@ -787,9 +814,13 @@ export function LipsyncStudio() {
                   <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={imagePreview} alt="Portrait preview" className="max-h-[320px] w-full rounded-lg object-contain" />
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()}>
                         Change photo
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={handleCamera}>
+                        <Camera className="h-4 w-4" />
+                        Camera
                       </Button>
                       <Button
                         variant="ghost"
@@ -818,6 +849,10 @@ export function LipsyncStudio() {
                       </button>
                     </p>
                     <p className="text-xs text-muted-foreground">Frontal face, good lighting works best</p>
+                    <Button variant="outline" size="sm" onClick={handleCamera} className="mt-2">
+                      <Camera className="h-4 w-4" />
+                      Take photo
+                    </Button>
                   </>
                 )}
                 <input
@@ -1181,7 +1216,11 @@ export function LipsyncStudio() {
                       }}
                     >
                       <Download className="h-4 w-4" />
-                      Download MP4
+                      Download
+                    </Button>
+                    <Button type="button" variant="outline" onClick={handleShare} className="flex-1">
+                      <Share2 className="h-4 w-4" />
+                      Share
                     </Button>
                     <Button type="button" variant="ghost" onClick={reset}>
                       <RotateCcw className="h-4 w-4" />
