@@ -15,6 +15,11 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: android-actions/setup-android@v3
+      - name: Accept Android licenses
+        run: yes | sdkmanager --licenses
+      - name: Use Gradle 8.1
+        run: |
+          echo "distributionUrl=https\://services.gradle.org/distributions/gradle-8.1-all.zip" > android/gradle/wrapper/gradle-wrapper.properties
       - run: npm ci
       - run: npx prisma generate
       - run: npm run build
