@@ -1,0 +1,13 @@
+{
+  \
+project_info\: {
+    \
+project_number\: \123456789\,
+    \
+firebase_url\: \https://my-project.firebaseio.com\,
+    \
+project_id\: \my-project\,
+    \
+storage_bucket\: \my-project.appspot.com\
+  }
+}
