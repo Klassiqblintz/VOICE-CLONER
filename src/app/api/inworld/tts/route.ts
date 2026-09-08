@@ -86,7 +86,7 @@ export async function POST(req: Request) {
 
   try {
     const { synthesizeInworldTTS } = await import("@/lib/inworld");
-    const blob = await synthesizeInworldTTS(resolveInworldApiKey(resolveInworldApiKey(user.inworldApiKey || undefined)), {
+    const blob = await synthesizeInworldTTS(resolveInworldApiKey(user.inworldApiKey || undefined), {
       text,
       voiceId: voice.inworldVoiceId!,
       model,

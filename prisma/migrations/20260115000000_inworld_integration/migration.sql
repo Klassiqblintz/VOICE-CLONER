@@ -47,12 +47,13 @@ ALTER TABLE "Generation" ADD COLUMN IF NOT EXISTS "inworldDeliveryMode" TEXT;
 ALTER TABLE "Generation" ADD COLUMN IF NOT EXISTS "inworldSteering" JSONB;
 
 -- VoiceDesign table
-CREATE TABLE IF NOT EXISTS "VoiceDesign" (
-  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  "userId"          UUID NOT NULL,
+DROP TABLE IF EXISTS "VoiceDesign";
+CREATE TABLE "VoiceDesign" (
+  id                TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "userId"          TEXT NOT NULL,
   "prompt"          TEXT NOT NULL,
   "stabilityMode"   TEXT NOT NULL,
-  "voiceId"         UUID,
+  "voiceId"         TEXT,
   "status"          TEXT NOT NULL,
   "candidates"      JSONB,
   "createdAt"       TIMESTAMPTZ NOT NULL DEFAULT NOW()

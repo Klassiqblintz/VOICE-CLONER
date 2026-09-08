@@ -68,7 +68,7 @@ export async function POST(req: Request) {
       type: sample.blob.type || "application/octet-stream",
     });
 
-    const voice = await cloneInworldVoice(resolveInworldApiKey(resolveInworldApiKey(user.inworldApiKey || undefined)), {
+    const voice = await cloneInworldVoice(resolveInworldApiKey(user.inworldApiKey || undefined), {
       sampleFile: audioFile,
       voiceName: title,
       type,

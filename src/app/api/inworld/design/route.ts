@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await designInworldVoice(resolveInworldApiKey(resolveInworldApiKey(user.inworldApiKey || undefined)), { prompt, stabilityMode });
+    const result = await designInworldVoice(resolveInworldApiKey(user.inworldApiKey || undefined), { prompt, stabilityMode });
 
     // Create VoiceDesign record
     const design = await prisma.voiceDesign.create({

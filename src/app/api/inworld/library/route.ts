@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   const pageSize = Math.min(parseInt(searchParams.get("pageSize") || "24", 10), 100);
 
   try {
-    const result = await listInworldVoices(resolveInworldApiKey(resolveInworldApiKey(user.inworldApiKey || undefined)), {
+    const result = await listInworldVoices(resolveInworldApiKey(user.inworldApiKey || undefined), {
       language,
       gender,
       type,
@@ -107,7 +107,7 @@ export async function POST(req: Request) {
       });
     }
 
-    const inworldVoice = await getInworldVoice(resolveInworldApiKey(resolveInworldApiKey(user.inworldApiKey || undefined)), voiceId);
+    const inworldVoice = await getInworldVoice(resolveInworldApiKey(user.inworldApiKey || undefined), voiceId);
 
     const row = await prisma.voice.create({
       data: {
