@@ -65,7 +65,7 @@ export async function POST(req: Request, { params }: { params: Params }) {
     const res = await generateSpeech({
       apiKey,
       text: PREVIEW_LINE,
-      referenceId: voice.fishModelId,
+      referenceId: voice.fishModelId ?? undefined,
       model: "s2.1-pro-free",
       format: "mp3",
       latency: "normal",

@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     generateSpeech({
       apiKey,
       text: parsed.data.text,
-      referenceId: voice.fishModelId,
+      referenceId: voice.fishModelId ?? undefined,
       speed: parsed.data.speed,
       volume: parsed.data.volume,
       normalizeLoudness: parsed.data.normalize_loudness,
