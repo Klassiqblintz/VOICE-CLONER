@@ -17,16 +17,15 @@ export function KikiCloneTab({ onCloned }: { onCloned?: () => void }) {
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
           <span>
             Create custom voices with Inworld's AI. <span className="font-medium text-foreground">Instant</span> clones
-            need 5-15 seconds, <span className="font-medium text-foreground">Pro</span> clones use 5-30 minutes for
-            maximum fidelity, or <span className="font-medium text-foreground">Design</span> a voice from text.
+            take seconds, and <span className="font-medium text-foreground">Design</span> builds a voice from text.
           </span>
         </div>
       </div>
 
       <div className="grid w-full grid-cols-3 gap-1 rounded-xl border border-border bg-card p-1">
         {([
-          ["instant", Mic2, "Instant (5-15s)"],
-          ["pro", Sparkles, "Pro (5-30 min)"],
+          ["instant", Mic2, "Instant"],
+          ["pro", Sparkles, "Pro"],
           ["design", Wand2, "Design"],
         ] as const).map(([value, Icon, label]) => (
           <button

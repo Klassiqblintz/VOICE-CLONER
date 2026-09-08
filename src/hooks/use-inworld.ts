@@ -64,8 +64,8 @@ async function fetchVoices(params?: {
   if (params?.gender) searchParams.set("gender", params.gender);
   if (params?.type) searchParams.set("type", params.type);
   if (params?.page) searchParams.set("page", String(params.page));
-  if (params?.pageSize) searchParams.set("page_size", String(params.pageSize));
-  if (params?.isOwner) searchParams.set("is_owner", "true");
+  if (params?.pageSize) searchParams.set("pageSize", String(params.pageSize));
+  if (params?.isOwner) searchParams.set("isOwner", "true");
 
   const res = await fetch(`/api/inworld/voices?${searchParams.toString()}`);
   if (!res.ok) throw new Error("Failed to load voices");
@@ -84,7 +84,7 @@ async function fetchLibrary(params: {
   if (params.language) searchParams.set("language", params.language);
   if (params.gender) searchParams.set("gender", params.gender);
   if (params.page) searchParams.set("page", String(params.page));
-  if (params.pageSize) searchParams.set("page_size", String(params.pageSize));
+  if (params.pageSize) searchParams.set("pageSize", String(params.pageSize));
 
   const res = await fetch(`/api/inworld/library?${searchParams.toString()}`);
   if (!res.ok) throw new Error("Failed to load voice library");
