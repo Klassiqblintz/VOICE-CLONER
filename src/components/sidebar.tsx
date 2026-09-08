@@ -25,6 +25,8 @@ import {
   Sun,
   Moon,
   Smile,
+  Sparkles,
+  Mic2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -34,6 +36,7 @@ import { useTheme } from "@/store/theme";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/klassiq-voice", label: "Klassiq Voice", icon: Sparkles },
   { href: "/clone", label: "Clone Voice", icon: Mic },
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
   { href: "/visualizer", label: "Visualizer", icon: AudioLines },

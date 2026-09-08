@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, ShieldCheck, Save, Trash2, Loader2, Sun, Moon } from "lucide-react";
+import { KeyRound, ShieldCheck, Save, Trash2, Loader2, Sun, Moon, Bot, Mic2 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,9 @@ export function SettingsDialog({
 }) {
   const [apiKey, setApiKey] = useState("");
   const [hasKey, setHasKey] = useState(false);
+  const [inworldApiKey, setInworldApiKey] = useState("");
+  const [hasInworldKey, setHasInworldKey] = useState(false);
+  const [inworldLoaded, setInworldLoaded] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const presets = usePresets();
@@ -38,15 +41,20 @@ export function SettingsDialog({
       .then(async (res) => {
         const json = await res.json();
         if (!cancelled) {
-          setHasKey(json.hasKey ?? false);
+          setHasKey(json["fish-audio"]?.hasKey ?? false);
+          setHasInworldKey(json.inworld?.hasKey ?? false);
           setApiKey("");
+          setInworldApiKey("");
           setLoaded(true);
+          setInworldLoaded(true);
         }
       })
       .catch(() => {
         if (!cancelled) {
           setHasKey(false);
+          setHasInworldKey(false);
           setLoaded(true);
+          setInworldLoaded(true);
         }
       });
     return () => {
@@ -61,7 +69,7 @@ export function SettingsDialog({
       const res = await fetch("/api/user/apikey", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey }),
+        body: JSON.stringify({ provider: "fish-audio", apiKey }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Failed to save key");
@@ -70,6 +78,27 @@ export function SettingsDialog({
       toast(json.hasKey ? "API key saved" : "API key removed", "success");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Failed to save API key", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveInworldKey() {
+    if (!inworldApiKey.trim() && !hasInworldKey) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/user/apikey", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "inworld", apiKey: inworldApiKey }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Failed to save Inworld key");
+      setHasInworldKey(json.hasKey);
+      setInworldApiKey("");
+      toast(json.hasKey ? "Inworld API key saved" : "Inworld API key removed", "success");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Failed to save Inworld API key", "error");
     } finally {
       setSaving(false);
     }
@@ -128,6 +157,59 @@ export function SettingsDialog({
             </Button>
           )}
           <Button onClick={saveKey} disabled={saving || checking || (!apiKey && !hasKey)} loading={saving}>
+            Save key
+          </Button>
+        </div>
+
+        <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
+          <Bot className="mt-0.5 h-5 w-5 shrink-0 text-cyan-600" />
+          <p className="text-sm text-muted-foreground">
+            Add your own <span className="font-medium text-foreground">Inworld API key</span> to
+            enable <span className="font-medium text-foreground">Klassiq Voice</span> (realtime TTS, voice cloning, voice design).
+            Leave empty and save to use the app&apos;s shared key.
+            The key is stored encrypted in your database and never sent back to the browser after saving.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="inworld-key" className="flex items-center gap-2">
+            <Mic2 className="h-4 w-4 text-muted-foreground" />
+            Inworld API Key
+          </Label>
+          <Input
+            id="inworld-key"
+            type="password"
+            placeholder={hasInworldKey ? "•••••••••••• (key saved — enter new to replace)" : "Paste your Inworld API key"}
+            value={inworldApiKey}
+            onChange={(e) => setInworldApiKey(e.target.value)}
+            disabled={checking || saving || !inworldLoaded}
+            autoComplete="off"
+          />
+          <p className="text-xs text-muted-foreground">
+            {inworldLoaded
+              ? hasInworldKey
+                ? "Status: a personal key is saved and will override the shared key."
+                : "Status: using the app&apos;s shared key."
+              : "Checking your saved key…"}
+          </p>
+        </div>
+
+        <div className="flex justify-end gap-2">
+          {hasInworldKey && (
+            <Button
+              variant="ghost"
+              onClick={saveInworldKey}
+              disabled={saving || checking || !inworldLoaded}
+              loading={saving}
+            >
+              Remove key
+            </Button>
+          )}
+          <Button
+            onClick={saveInworldKey}
+            disabled={saving || checking || !inworldLoaded || (!inworldApiKey && !hasInworldKey)}
+            loading={saving}
+          >
             Save key
           </Button>
         </div>

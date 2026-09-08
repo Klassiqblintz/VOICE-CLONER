@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 export const runtime = "nodejs";
 
 const apiKeySchema = z.object({
+  provider: z.enum(["fish-audio", "inworld"]).default("fish-audio"),
   apiKey: z
     .string()
     .max(256)
@@ -32,19 +33,24 @@ export async function PATCH(req: Request) {
 
   const parsed = apiKeySchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid API key" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const value = parsed.data.apiKey.trim();
+  const { provider, apiKey } = parsed.data;
+  const value = apiKey.trim() || null;
+
+  const data: Record<string, string | null> = {};
+  if (provider === "fish-audio") data.fishApiKey = value;
+  if (provider === "inworld") data.inworldApiKey = value;
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { fishApiKey: value || null },
+    data,
   });
 
   return NextResponse.json({
     ok: true,
-    hasKey: value.length > 0,
+    hasKey: Boolean(value),
   });
 }
 
@@ -61,8 +67,14 @@ export async function GET() {
 
   const profile = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { fishApiKey: true },
+    select: {
+      fishApiKey: true,
+      inworldApiKey: true,
+    },
   });
 
-  return NextResponse.json({ hasKey: Boolean(profile?.fishApiKey) });
+  return NextResponse.json({
+    "fish-audio": { hasKey: Boolean(profile?.fishApiKey) },
+    inworld: { hasKey: Boolean(profile?.inworldApiKey) },
+  });
 }

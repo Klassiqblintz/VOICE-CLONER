@@ -8,18 +8,19 @@ datasource db {
 }
 
 model User {
-  id          String   @id @default(uuid())
-  name        String?
-  email       String   @unique
-  image       String?
-  fishApiKey  String?
+  id              String   @id @default(uuid())
+  name            String?
+  email           String   @unique
+  image           String?
+  fishApiKey      String?
+  inworldApiKey   String?
   dreamfaceApiKey String?
-  referralCode String? @unique
-  referredBy  String?
-  createdAt   DateTime @default(now())
-  voices      Voice[]
-  generations Generation[]
-  presets     Preset[]
+  referralCode    String? @unique
+  referredBy      String?
+  createdAt       DateTime @default(now())
+  voices          Voice[]
+  generations     Generation[]
+  presets         Preset[]
 
   @@index([referredBy])
 }
@@ -45,44 +46,72 @@ model Preset {
 }
 
 model Voice {
-  id          String   @id @default(uuid())
-  userId      String
-  fishModelId String
-  title       String
-  description String?
-  state       String   @default("created")
-  samplePath  String?
-  previewPath String?
-  shareToken  String?  @unique
-  sharedAt    DateTime?
-  createdAt   DateTime @default(now())
+  id                  String   @id @default(uuid())
+  userId              String
+  fishModelId         String?
+  inworldVoiceId      String?  @unique
+  inworldVoiceType    String?  // "instant" | "professional" | "designed"
+  inworldModel        String?  // "inworld-tts-2" | "inworld-tts-1.5-max" | "inworld-tts-1.5-mini"
+  inworldDeliveryMode String?  // "STABLE" | "BALANCED" | "EXPRESSIVE"
+  inworldStabilityMode String? // "EXPRESSIVE" | "BALANCED" | "STABLE" (for designed voices)
+  title               String
+  description         String?
+  state               String   @default("created")
+  samplePath          String?
+  previewPath         String?
+  shareToken          String?  @unique
+  sharedAt            DateTime?
+  source              String   @default("fish") // "fish" | "inworld"
+  designPrompt        String?
+  designStabilityMode String?  // "EXPRESSIVE" | "BALANCED" | "STABLE"
+  proCloningStatus    String?  // "pending" | "processing" | "completed" | "failed"
+  proCloningJobId     String?
+  createdAt           DateTime @default(now())
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   generations Generation[]
 
   @@index([userId])
+  @@index([inworldVoiceId])
 }
 
 model Generation {
-  id              String   @id @default(uuid())
-  userId          String
-  voiceId         String
-  text            String
-  tagMode         Boolean  @default(true)
-  model           String
-  speed           Float    @default(1)
-  volume          Float    @default(0)
-  normalizeLoudness Boolean @default(true)
-  normalize       Boolean  @default(true)
-  variantPaths    String[] @default([])
-  selectedVariant Int?
-  shareToken      String?  @unique
-  sharedAt        DateTime?
-  createdAt       DateTime @default(now())
+  id                   String   @id @default(uuid())
+  userId               String
+  voiceId              String
+  text                 String
+  tagMode              Boolean  @default(true)
+  model                String
+  speed                Float    @default(1)
+  volume               Float    @default(0)
+  normalizeLoudness    Boolean @default(true)
+  normalize            Boolean  @default(true)
+  variantPaths         String[] @default([])
+  selectedVariant      Int?
+  shareToken           String?  @unique
+  sharedAt             DateTime?
+  inworldContextId     String?
+  inworldModel         String?
+  inworldDeliveryMode  String?
+  inworldSteering      Json?
+  createdAt            DateTime @default(now())
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   voice Voice @relation(fields: [voiceId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([voiceId])
+}
+
+model VoiceDesign {
+  id                String   @id @default(uuid())
+  userId            String
+  prompt            String
+  stabilityMode     String   // "EXPRESSIVE" | "BALANCED" | "STABLE"
+  voiceId           String?  // Reference to created voice
+  status            String   // "generating" | "completed" | "failed"
+  candidates        Json?    // Array of candidate voice IDs
+  createdAt         DateTime @default(now())
+
+  @@index([userId])
 }
