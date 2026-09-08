@@ -1,5 +1,4 @@
 const INWORLD_BASE = "https://api.inworld.ai";
-const INWORLD_TTS_BASE = "https://api.inworld.ai/v1/tts";
 
 export interface InworldVoice {
   id: string;
@@ -33,9 +32,9 @@ export interface TTSRequest {
   text: string;
   voiceId: string;
   model?: "inworld-tts-2" | "inworld-tts-1.5-max" | "inworld-tts-1.5-mini";
-  deliveryMode?: "STABLE" | "BALANCED" | "EXPRESSIVE";
+  deliveryMode?: "STABLE" | "BALANCED" | "EXPRESSIVE" | "CREATIVE";
   language?: string;
-  outputFormat?: "mp3" | "pcm" | "wav" | "opus" | "mulaw" | "alaw";
+  outputFormat?: "mp3" | "pcm" | "wav" | "opus" | "mulaw" | "alaw" | "flac";
   sampleRate?: number;
   temperature?: number;
   speed?: number;
@@ -98,15 +97,20 @@ export function resolveInworldApiKey(userKey?: string): string {
   return key;
 }
 
+/**
+ * Fetch helper for the Inworld API.
+ * The Portal API key is already base64-encoded, so it is sent as-is:
+ * `Authorization: Basic <key>`
+ */
 async function inworldFetch(path: string, init: RequestInit, apiKey: string): Promise<Response> {
   return fetch(`${INWORLD_BASE}${path}`, {
     ...init,
     headers: {
-      "Authorization": `Basic ${btoa(`${apiKey}:`)}`,
+      "Authorization": `Basic ${apiKey}`,
       "Content-Type": "application/json",
       ...init.headers,
     },
-    signal: AbortSignal.timeout(120_000),
+    signal: init.signal ?? AbortSignal.timeout(120_000),
   });
 }
 
@@ -118,6 +122,7 @@ async function inworldError(res: Response): Promise<InworldApiError> {
     if (json.message) detail = json.message;
     else if (json.error) detail = json.error;
     else if (json.detail) detail = json.detail;
+    else if (json.errorCode) detail = json.errorCode;
     if (json.error_code) errorCode = json.error_code;
   } catch {
     const text = await res.text().catch(() => "");
@@ -129,8 +134,129 @@ async function inworldError(res: Response): Promise<InworldApiError> {
   return new InworldApiError(detail.length > 500 ? detail.slice(0, 500) : detail, res.status, errorCode);
 }
 
+const DEFAULT_LANG_CODE = "AUTO";
+const DEFAULT_DESIGN_PREVIEW = "This is a sample of my newly designed voice.";
+
+const LANG_CODE_MAP: Record<string, string> = {
+  en: "EN_US", es: "ES_ES", fr: "FR_FR", de: "DE_DE", it: "IT_IT", pt: "PT_PT",
+  zh: "ZH_CN", ja: "JA_JP", ko: "KO_KR", hi: "HI_IN", ar: "AR_SA", ru: "RU_RU",
+  tr: "TR_TR", vi: "VI_VN", th: "TH_TH", pl: "PL_PL", nl: "NL_NL", id: "ID_ID",
+  ms: "MS_MY", sv: "SV_SE", no: "NB_NO", da: "DA_DK", fi: "FI_FI", he: "HE_IL",
+  cs: "CS_CZ", sk: "SK_SK", hu: "HU_HU", ro: "RO_RO", bg: "BG_BG", hr: "HR_HR",
+  sr: "SR_RS", sl: "SL_SI", et: "ET_EE", lv: "LV_LV", lt: "LT_LT", el: "EL_GR",
+  uk: "UK_UA", ka: "KA_GE", hy: "HY_AM", bn: "BN_BD", ta: "TA_IN", te: "TE_IN",
+  gu: "GU_IN", kn: "KN_IN", ml: "ML_IN", mr: "MR_IN", ur: "UR_PK", fa: "FA_IR",
+  sw: "SW_KE", am: "AM_ET", yo: "YO_NG", ig: "IG_NG", ha: "HA_NG", zu: "ZU_ZA",
+  xh: "XH_ZA", af: "AF_ZA", sq: "SQ_AL", eu: "EU_ES", ca: "CA_ES", gl: "GL_ES",
+  is: "IS_IS", ga: "GA_IE", mt: "MT_MT", cy: "CY_GB",
+};
+
+function toLangCode(code?: string): string {
+  if (!code) return DEFAULT_LANG_CODE;
+  return LANG_CODE_MAP[code.toLowerCase().trim()] ?? DEFAULT_LANG_CODE;
+}
+
+interface RawInworldVoice {
+  voiceId?: string;
+  name?: string;
+  displayName?: string;
+  description?: string;
+  langCode?: string;
+  languageCode?: string;
+  promptLanguages?: string[];
+  gender?: string;
+  ageGroup?: string;
+  age?: string;
+  source?: string;
+  starCount?: number;
+  preview_url?: string;
+  preview_file_url?: string;
+  is_pro?: boolean;
+  tags?: string[];
+  categories?: string[];
+}
+
+function mapInworldVoice(v: RawInworldVoice): InworldVoice {
+  const source = (v.source ?? "").toUpperCase();
+  const type: InworldVoice["type"] = source === "DESIGN" ? "designed" : "instant";
+  const preview = v.preview_file_url ?? v.preview_url;
+  const langCode = (v.langCode ?? v.languageCode ?? "").toLowerCase().replace("_", "-");
+  return {
+    id: v.voiceId ?? v.name ?? "",
+    name: v.displayName ?? v.name ?? v.voiceId ?? "",
+    description: v.description ?? undefined,
+    language: langCode || undefined,
+    gender: v.gender || undefined,
+    age: v.ageGroup ?? v.age ?? undefined,
+    previewUrl: preview,
+    isCloned: source === "IVC" || source === "DESIGN",
+    type,
+    tagline: v.description,
+    preview_file_url: preview,
+    is_pro: v.is_pro,
+    locales: v.promptLanguages?.map((l) => ({ locale: l, is_native: true })) ?? undefined,
+    access: v.categories?.length ? { type: v.categories[0] } : undefined,
+  };
+}
+
+function extractVoiceIds(json: unknown): string[] {
+  if (!json || typeof json !== "object") return [];
+  const j = json as Record<string, unknown>;
+  const candidates = Array.isArray(j.voices) ? j.voices : Array.isArray(j.candidates) ? j.candidates : Array.isArray(j.previews) ? j.previews : null;
+  if (candidates) {
+    return candidates
+      .map((c: unknown) => {
+        if (typeof c === "string") return c;
+        if (c && typeof c === "object") {
+          const o = c as Record<string, unknown>;
+          return String(o.voiceId ?? o.id ?? "");
+        }
+        return "";
+      })
+      .filter(Boolean);
+  }
+  const single = (j.voice ?? j) as Record<string, unknown>;
+  const id = String(single.voiceId ?? single.id ?? "");
+  return id ? [id] : [];
+}
+
+const AUDIO_ENCODING_MAP: Record<string, string> = {
+  mp3: "MP3",
+  wav: "WAV",
+  pcm: "PCM",
+  flac: "FLAC",
+  opus: "OGG_OPUS",
+  ogg: "OGG_OPUS",
+  mulaw: "MULAW",
+  alaw: "ALAW",
+};
+
+function buildTTSBody(options: TTSRequest): Record<string, unknown> {
+  const audioConfig: Record<string, unknown> = {
+    audioEncoding: AUDIO_ENCODING_MAP[options.outputFormat ?? "mp3"] ?? "MP3",
+  };
+  if (options.sampleRate) audioConfig.sampleRateHertz = options.sampleRate;
+  if (options.speed && options.speed !== 1) audioConfig.speakingRate = options.speed;
+
+  const body: Record<string, unknown> = {
+    text: options.text,
+    voiceId: options.voiceId,
+    modelId: options.model ?? "inworld-tts-2",
+    audioConfig,
+  };
+  if (options.deliveryMode) {
+    // The real API uses CREATIVE instead of EXPRESSIVE (kept for UI compatibility)
+    body.deliveryMode = options.deliveryMode === "EXPRESSIVE" ? "CREATIVE" : options.deliveryMode;
+  }
+  if (options.temperature !== undefined && options.temperature !== null && !Number.isNaN(options.temperature)) {
+    body.temperature = options.temperature;
+  }
+  return body;
+}
+
 /**
  * List available Inworld voices
+ * Endpoint: GET /voices/v1/voices
  */
 export async function listInworldVoices(
   apiKey: string,
@@ -141,124 +267,172 @@ export async function listInworldVoices(
     page?: number;
     pageSize?: number;
     isOwner?: boolean;
+    nextPageToken?: string;
   }
 ): Promise<{ voices: InworldVoice[]; hasMore: boolean; nextPageToken?: string }> {
   const searchParams = new URLSearchParams();
-  if (params?.language) searchParams.set("language", params.language);
-  if (params?.gender) searchParams.set("gender", params.gender);
-  if (params?.type) searchParams.set("type", params.type);
-  if (params?.page) searchParams.set("page", String(params.page));
-  if (params?.pageSize) searchParams.set("page_size", String(params.pageSize));
-  if (params?.isOwner !== undefined) searchParams.set("is_owner", String(params.isOwner));
+  searchParams.set("pageSize", String(Math.min(params?.pageSize ?? 20, 2000)));
+  if (params?.nextPageToken) searchParams.set("pageToken", params.nextPageToken);
 
-  const res = await inworldFetch(`/v1/voices?${searchParams.toString()}`, { method: "GET" }, apiKey);
+  const filters: string[] = [];
+  if (params?.language) filters.push(`lang_code = "${params.language}"`);
+  if (params?.gender) filters.push(`gender = "${params.gender}"`);
+  if (params?.type === "designed") {
+    filters.push(`source = "DESIGN"`);
+  } else if (params?.type) {
+    filters.push(`source = "IVC"`);
+  } else if (params?.isOwner === true) {
+    filters.push(`source = "IVC"`);
+  }
+  if (params?.isOwner === false) filters.push(`community = "true"`);
+  if (filters.length > 0) searchParams.set("filter", filters.join(" AND "));
+
+  const res = await inworldFetch(`/voices/v1/voices?${searchParams.toString()}`, { method: "GET" }, apiKey);
   if (!res.ok) throw await inworldError(res);
-  return res.json();
+  const json = (await res.json()) as { voices?: RawInworldVoice[]; nextPageToken?: string };
+  const voices = (json.voices ?? []).map((v) => mapInworldVoice(v)).filter((v) => v.id);
+  return {
+    voices,
+    hasMore: Boolean(json.nextPageToken && voices.length > 0),
+    nextPageToken: json.nextPageToken ?? undefined,
+  };
 }
 
 /**
  * Get a single Inworld voice by ID
+ * Endpoint: GET /voices/v1/voices/{voiceId}
  */
 export async function getInworldVoice(apiKey: string, id: string): Promise<InworldVoice> {
-  const res = await inworldFetch(`/v1/voices/${encodeURIComponent(id)}`, { method: "GET" }, apiKey);
+  const res = await inworldFetch(`/voices/v1/voices/${encodeURIComponent(id)}`, { method: "GET" }, apiKey);
   if (!res.ok) throw await inworldError(res);
-  return res.json();
+  const json = (await res.json()) as RawInworldVoice;
+  return mapInworldVoice(json);
 }
 
 /**
  * Delete an Inworld voice
+ * Endpoint: DELETE /voices/v1/voices/{voiceId}
  */
 export async function deleteInworldVoice(apiKey: string, id: string): Promise<void> {
-  const res = await inworldFetch(`/v1/voices/${encodeURIComponent(id)}`, { method: "DELETE" }, apiKey);
+  const res = await inworldFetch(`/voices/v1/voices/${encodeURIComponent(id)}`, { method: "DELETE" }, apiKey);
   if (!res.ok) throw await inworldError(res);
 }
 
 /**
- * Clone a voice instantly (5-15 seconds)
+ * Clone a voice instantly
+ * Endpoint: POST /voices/v1/voices:clone
+ * The Inworld API currently only supports instant cloning; `type` is kept for UI compat.
  */
 export async function cloneInworldVoice(
   apiKey: string,
   options: { sampleFile: File; voiceName: string; type: "instant" | "professional" }
 ): Promise<CloneVoiceResponse> {
-  const form = new FormData();
-  form.append("sample_file", options.sampleFile);
-  form.append("voice_name", options.voiceName);
-  form.append("type", options.type);
+  const audioData = Buffer.from(await options.sampleFile.arrayBuffer()).toString("base64");
 
-  const res = await fetch(`${INWORLD_BASE}/v1/voices/clone`, {
+  const res = await fetch(`${INWORLD_BASE}/voices/v1/voices:clone`, {
     method: "POST",
     headers: {
-      "Authorization": `Basic ${btoa(`${resolveInworldApiKey(apiKey)}:`)}`,
+      "Authorization": `Basic ${apiKey}`,
+      "Content-Type": "application/json",
     },
-    body: form,
+    body: JSON.stringify({
+      displayName: options.voiceName,
+      langCode: DEFAULT_LANG_CODE,
+      voiceSamples: [{ audioData }],
+      audioProcessingConfig: { removeBackgroundNoise: true },
+    }),
     signal: AbortSignal.timeout(180_000),
   });
 
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new InworldApiError(err.message || "Voice cloning failed", res.status);
-  }
-  return res.json();
+  if (!res.ok) throw await inworldError(res);
+  const json = (await res.json()) as { voice?: { voiceId?: string; id?: string } };
+  const voice = (json.voice ?? json) as { voiceId?: string; id?: string };
+  return { voiceId: voice.voiceId ?? voice.id ?? "", status: "completed" };
 }
 
 /**
- * Design a voice from text prompt
+ * Design a voice from a text prompt (synchronous)
+ * Endpoint: POST /voices/v1/voices:design
  */
 export async function designInworldVoice(
   apiKey: string,
   options: { prompt: string; stabilityMode: "EXPRESSIVE" | "BALANCED" | "STABLE" }
 ): Promise<DesignVoiceResponse> {
-  const res = await inworldFetch("/v1/voices/design", {
+  const res = await inworldFetch("/voices/v1/voices:design", {
     method: "POST",
     body: JSON.stringify({
-      prompt: options.prompt,
-      stability_mode: options.stabilityMode,
+      designPrompt: options.prompt,
+      langCode: DEFAULT_LANG_CODE,
+      previewText: DEFAULT_DESIGN_PREVIEW,
+      voiceDesignConfig: { numberOfSamples: 2 },
     }),
   }, apiKey);
 
   if (!res.ok) throw await inworldError(res);
-  return res.json();
+  const json = await res.json();
+  const candidates = extractVoiceIds(json);
+  return { jobId: "", candidates, status: candidates.length > 0 ? "completed" : "generating" };
 }
 
 /**
- * Get voice design job status
+ * Publish a designed voice so it is usable in TTS
+ * Endpoint: POST /voices/v1/voices/{voiceId}:publish
  */
-export async function getDesignJobStatus(
+export async function publishInworldVoice(
   apiKey: string,
-  jobId: string
-): Promise<{ status: string; voiceIds?: string[] }> {
-  const res = await inworldFetch(`/v1/voices/design/${jobId}`, { method: "GET" }, apiKey);
+  voiceId: string,
+  options?: { displayName?: string; description?: string; tags?: string[] }
+): Promise<InworldVoice> {
+  const res = await inworldFetch(`/voices/v1/voices/${encodeURIComponent(voiceId)}:publish`, {
+    method: "POST",
+    body: JSON.stringify(options ?? {}),
+  }, apiKey);
+
   if (!res.ok) throw await inworldError(res);
-  return res.json();
+  const json = (await res.json()) as { voice?: RawInworldVoice };
+  return mapInworldVoice((json.voice ?? json) as RawInworldVoice);
 }
 
 /**
  * Synthesize speech (REST - non-streaming)
+ * Endpoint: POST /tts/v1/voice
+ * Response is JSON with a base64 `audioContent` field.
  */
 export async function synthesizeInworldTTS(
   apiKey: string,
   options: TTSRequest
 ): Promise<Blob> {
-  const res = await inworldFetch("/v1/tts/synthesize", {
+  const res = await inworldFetch("/tts/v1/voice", {
     method: "POST",
-    body: JSON.stringify(options),
+    body: JSON.stringify(buildTTSBody(options)),
   }, apiKey);
 
   if (!res.ok) throw await inworldError(res);
+
+  const contentType = res.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    const json = (await res.json()) as { audioContent?: string };
+    if (typeof json.audioContent === "string" && json.audioContent.length > 0) {
+      const bytes = Buffer.from(json.audioContent, "base64");
+      return new Blob([new Uint8Array(bytes)], { type: getAudioMimeType(options.outputFormat ?? "mp3") });
+    }
+  }
   return res.blob();
 }
 
 /**
  * Stream TTS audio (HTTP streaming)
+ * Endpoint: POST /tts/v1/voice:stream
+ * Streaming responses are newline-delimited JSON with base64 `audioContent` fields.
  */
 export async function streamInworldTTS(
   apiKey: string,
   options: TTSRequest,
   onChunk: (chunk: Uint8Array) => void
 ): Promise<void> {
-  const res = await inworldFetch("/v1/tts/synthesize:stream", {
+  const res = await inworldFetch("/tts/v1/voice:stream", {
     method: "POST",
-    body: JSON.stringify(options),
+    body: JSON.stringify(buildTTSBody(options)),
   }, apiKey);
 
   if (!res.ok) throw await inworldError(res);
@@ -266,11 +440,40 @@ export async function streamInworldTTS(
   const reader = res.body?.getReader();
   if (!reader) throw new InworldApiError("No response body", 500);
 
+  const contentType = res.headers.get("content-type") ?? "";
+  const streamingJson = contentType.includes("application/json");
+
   try {
+    if (!streamingJson) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) onChunk(value);
+        return;
+      }
+    }
+
+    const decoder = new TextDecoder();
+    let buffer = "";
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (value) onChunk(value);
+      if (!value) continue;
+      buffer += decoder.decode(value, { stream: true });
+      let newlineIndex: number;
+      while ((newlineIndex = buffer.indexOf("\n")) !== -1) {
+        const line = buffer.slice(0, newlineIndex).trim();
+        buffer = buffer.slice(newlineIndex + 1);
+        if (!line) continue;
+        try {
+          const evt = JSON.parse(line) as { audioContent?: string };
+          if (typeof evt.audioContent === "string" && evt.audioContent.length > 0) {
+            onChunk(new Uint8Array(Buffer.from(evt.audioContent, "base64")));
+          }
+        } catch {
+          // Skip malformed/keepalive lines
+        }
+      }
     }
   } finally {
     reader.releaseLock();
@@ -278,7 +481,10 @@ export async function streamInworldTTS(
 }
 
 /**
- * Create a Realtime API session
+ * Create a Realtime API session.
+ * Inworld realtime accepts `wss://api.inworld.ai/api/v1/realtime/session?key=<sessionId>&protocol=realtime`.
+ * Browser WebSockets need shareable bearer credentials, so a fresh session id is minted server-side
+ * and the client authenticates with the API key as a Basic token.
  */
 export async function createRealtimeSession(
   apiKey: string,
@@ -293,13 +499,13 @@ export async function createRealtimeSession(
     instructions?: string;
   }
 ): Promise<{ sessionUrl: string; sessionId: string }> {
-  const res = await inworldFetch("/v1/realtime/session", {
-    method: "POST",
-    body: JSON.stringify(config),
-  }, apiKey);
-
-  if (!res.ok) throw await inworldError(res);
-  return res.json();
+  void apiKey;
+  void config;
+  const sessionId = crypto.randomUUID();
+  return {
+    sessionUrl: `wss://api.inworld.ai/api/v1/realtime/session?key=${encodeURIComponent(sessionId)}&protocol=realtime`,
+    sessionId,
+  };
 }
 
 /**
@@ -439,7 +645,6 @@ export const SUPPORTED_LANGUAGES = [
   { code: "ga", name: "Irish", nativeName: "Gaeilge" },
   { code: "mt", name: "Maltese", nativeName: "Malti" },
   { code: "cy", name: "Welsh", nativeName: "Cymraeg" },
-  { code: "eu", name: "Basque", nativeName: "Euskara" },
 ] as const;
 
 /**

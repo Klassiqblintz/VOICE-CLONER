@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth, AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { designInworldVoice, getDesignJobStatus, InworldApiError, resolveInworldApiKey } from "@/lib/inworld";
+import { designInworldVoice, InworldApiError, resolveInworldApiKey } from "@/lib/inworld";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
         userId: user.id,
         prompt,
         stabilityMode,
-        status: "generating",
+        status: result.status,
         candidates: result.candidates,
       },
     });
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         designId: design.id,
-        jobId: result.jobId,
+        jobId: design.id,
         candidates: result.candidates,
         status: result.status,
       },

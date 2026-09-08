@@ -74,45 +74,14 @@ export async function POST(req: Request) {
       type,
     });
 
-    // For professional cloning, it returns a jobId - we need to poll
-    if (type === "professional" && voice.jobId) {
-      const row = await prisma.voice.create({
-        data: {
-          userId: user.id,
-          source: "inworld",
-          inworldVoiceId: voice.voiceId,
-          inworldVoiceType: "professional",
-          inworldModel: "inworld-tts-2",
-          inworldDeliveryMode: "BALANCED",
-          title,
-          description: description ?? null,
-          state: "processing",
-          proCloningStatus: "processing",
-          proCloningJobId: voice.jobId,
-          samplePath,
-        },
-      });
-
-      return NextResponse.json(
-        {
-          id: row.id,
-          title: row.title,
-          state: row.state,
-          proCloningStatus: row.proCloningStatus,
-          proCloningJobId: row.proCloningJobId,
-          createdAt: row.createdAt,
-        },
-        { status: 201 }
-      );
-    }
-
-    // Instant clone - ready immediately
+    // The Inworld API only supports instant cloning today; "professional" is kept for UI compat
+    // but completes immediately.
     const row = await prisma.voice.create({
       data: {
         userId: user.id,
         source: "inworld",
         inworldVoiceId: voice.voiceId,
-        inworldVoiceType: "instant",
+        inworldVoiceType: type,
         inworldModel: "inworld-tts-2",
         inworldDeliveryMode: "BALANCED",
         title,

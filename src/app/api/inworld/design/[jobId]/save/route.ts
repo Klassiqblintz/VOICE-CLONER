@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth, AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { InworldApiError, publishInworldVoice, resolveInworldApiKey } from "@/lib/inworld";
 
 export const runtime = "nodejs";
 
@@ -39,21 +40,18 @@ export async function POST(req: Request, { params }: { params: Params }) {
   }
 
   // Ensure the candidate belongs to this user's design job before saving
-  try {
-    const { getInworldVoice, getDesignJobStatus, resolveInworldApiKey } = await import("@/lib/inworld");
-    const job = await getDesignJobStatus(resolveInworldApiKey(user.inworldApiKey || undefined), jobId);
-    const voiceIds = job.voiceIds ?? [];
-    if (!voiceIds.includes(candidateId)) {
-      // Candidate may not be listed yet — verify directly instead of blocking
-      await getInworldVoice(resolveInworldApiKey(user.inworldApiKey || undefined), candidateId).catch(() => {
-        throw new Error("Candidate voice not found");
-      });
-    }
-  } catch (err) {
-    if (err instanceof Error) {
-      return NextResponse.json({ error: err.message }, { status: 400 });
-    }
-    throw err;
+  const design = await prisma.voiceDesign.findFirst({
+    where: { id: jobId, userId: user.id },
+    select: { candidates: true },
+  });
+
+  if (!design) {
+    return NextResponse.json({ error: "Design job not found" }, { status: 404 });
+  }
+
+  const candidates = (design.candidates as unknown as string[]) ?? [];
+  if (!candidates.includes(candidateId)) {
+    return NextResponse.json({ error: "Candidate voice not part of this design job" }, { status: 400 });
   }
 
   const existing = await prisma.voice.findFirst({
@@ -67,28 +65,45 @@ export async function POST(req: Request, { params }: { params: Params }) {
     });
   }
 
-  const row = await prisma.voice.create({
-    data: {
-      userId: user.id,
-      source: "inworld",
-      fishModelId: null,
-      inworldVoiceId: candidateId,
-      inworldVoiceType: "designed",
-      inworldModel: "inworld-tts-2",
-      inworldDeliveryMode: "BALANCED",
-      title,
+  try {
+    const apiKey = resolveInworldApiKey(user.inworldApiKey || undefined);
+    const published = await publishInworldVoice(apiKey, candidateId, {
+      displayName: title,
       description: `Designed voice · ${candidateId}`,
-      state: "ready",
-    },
-  });
+    });
 
-  return NextResponse.json(
-    {
-      id: row.id,
-      inworldVoiceId: candidateId,
-      title: row.title,
-      message: "Designed voice saved to your library",
-    },
-    { status: 201 }
-  );
+    const row = await prisma.voice.create({
+      data: {
+        userId: user.id,
+        source: "inworld",
+        fishModelId: null,
+        inworldVoiceId: candidateId,
+        inworldVoiceType: "designed",
+        inworldModel: "inworld-tts-2",
+        inworldDeliveryMode: "BALANCED",
+        title,
+        description: published.description ?? `Designed voice · ${candidateId}`,
+        state: "ready",
+      },
+    });
+
+    return NextResponse.json(
+      {
+        id: row.id,
+        inworldVoiceId: candidateId,
+        title: row.title,
+        message: "Designed voice saved to your library",
+      },
+      { status: 201 }
+    );
+  } catch (err) {
+    if (err instanceof InworldApiError) {
+      console.error("[inworld/design/[jobId]/save] Inworld API error:", err.message, "status:", err.status);
+      const status = err.status >= 400 && err.status < 500 ? err.status : 502;
+      return NextResponse.json({ error: err.message, errorCode: err.errorCode }, { status });
+    }
+    console.error("[inworld/design/[jobId]/save] Unexpected error:", err);
+    const message = err instanceof Error ? err.message : "Saving designed voice failed";
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
 }

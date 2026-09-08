@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth, AuthError } from "@/lib/auth";
-import { getDesignJobStatus, InworldApiError, resolveInworldApiKey } from "@/lib/inworld";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
@@ -18,27 +18,27 @@ export async function GET(_req: Request, { params }: { params: Params }) {
     throw e;
   }
 
-  try {
-    const result = await getDesignJobStatus(resolveInworldApiKey(user.inworldApiKey || undefined), jobId);
+  // Voice design is synchronous; the "job" is just the persisted VoiceDesign row.
+  const design = await prisma.voiceDesign.findFirst({
+    where: { id: jobId, userId: user.id },
+    select: { status: true, candidates: true },
+  });
 
-    if (result.status === "completed" && result.voiceIds && result.voiceIds.length > 0) {
-      return NextResponse.json({
-        status: "completed",
-        candidates: result.voiceIds,
-        voiceId: result.voiceIds[0],
-      });
-    }
-
-    return NextResponse.json({
-      status: result.status,
-      candidates: result.voiceIds ?? [],
-    });
-  } catch (err) {
-    if (err instanceof InworldApiError) {
-      console.error("[inworld/design/[jobId]] Inworld API error:", err.message);
-    } else if (err instanceof Error) {
-      console.error("[inworld/design/[jobId]] error:", err.message);
-    }
-    return NextResponse.json({ status: "running", candidates: [] });
+  if (!design) {
+    return NextResponse.json({ status: "not_found", candidates: [] }, { status: 404 });
   }
+
+  const candidates = (design.candidates as unknown as string[]) ?? [];
+  if (design.status === "completed" || (candidates.length > 0 && design.status !== "failed")) {
+    return NextResponse.json({
+      status: "completed",
+      candidates,
+      voiceId: candidates[0],
+    });
+  }
+
+  return NextResponse.json({
+    status: design.status,
+    candidates,
+  });
 }
