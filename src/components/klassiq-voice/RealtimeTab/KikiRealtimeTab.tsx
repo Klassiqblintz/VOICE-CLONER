@@ -1,18 +1,18 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/store/toast";
 import { useInworldRealtime } from "@/hooks/use-inworld-realtime";
 import { useInworldVoices, useInworldModels } from "@/hooks/use-inworld";
-import { Mic, Bot, Loader2, Sparkles, Send, Mic2, Headphones, Zap, Volume2 } from "lucide-react";
+import { Mic, Sparkles, Send, Mic2 } from "lucide-react";
 
 export function KikiRealtimeTab() {
   const { data: voices, isLoading } = useInworldVoices({ isOwner: true });
   const { INWORLD_MODELS } = useInworldModels();
-  const { isConnected, isConnecting, error, connect, disconnect, sendText, sendAudio } = useInworldRealtime();
+  const { isConnected, isConnecting, error, connect, disconnect, sendText } = useInworldRealtime();
 
   const [model, setModel] = useState("gpt-4o");
   const [voiceId, setVoiceId] = useState("");
@@ -22,9 +22,6 @@ export function KikiRealtimeTab() {
   const [instructions, setInstructions] = useState("");
   const [turnDetection, setTurnDetection] = useState<"low" | "medium" | "high">("medium");
   const [inputText, setInputText] = useState("");
-  const [isRecording, setIsRecording] = useState(false);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
 
   async function handleConnect() {
     if (!voiceId) {
@@ -51,45 +48,12 @@ export function KikiRealtimeTab() {
     }
   }
 
-  function startRecording() {
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-      const recorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = recorder;
-      audioChunksRef.current = [];
-
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) audioChunksRef.current.push(e.data);
-      };
-
-      recorder.onstop = () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
-        audioBlob.arrayBuffer().then(sendAudio);
-      };
-
-      recorder.start();
-      setIsRecording(true);
-    });
-  }
-
-  function stopRecording() {
-    mediaRecorderRef.current?.stop();
-    setIsRecording(false);
-  }
-
-  async function handleAudioDrop(e: React.DragEvent) {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith("audio/")) {
-      sendAudio(await file.arrayBuffer());
-    }
-  }
-
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-foreground bg-background p-4 text-sm text-muted-foreground">
         <div className="flex items-start gap-2">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
-          Build real-time voice agents with Inworld's Realtime API. Combine STT, any LLM, and TTS-2 in a single WebSocket session with sub-second latency.
+          Build real-time voice agents with Inworld's Realtime API. Combine STT, any LLM, and TTS-2 in a single WebRTC session with sub-second latency. Your mic audio streams live once connected.
         </div>
       </div>
 
@@ -121,7 +85,7 @@ export function KikiRealtimeTab() {
                   <Select id="rt-voice" value={voiceId} onChange={(e) => setVoiceId(e.target.value)} disabled={isConnected || isConnecting}>
                     <option value="">Select a voice…</option>
                     {voices?.voices?.map((v) => (
-                      <option key={v.id} value={v.id}>
+                      <option key={v.id} value={v.inworldVoiceId ?? v.id}>
                         {v.name} {v.type === "professional" && "⭐"}
                       </option>
                     ))}
@@ -230,31 +194,9 @@ export function KikiRealtimeTab() {
 
               {isConnected && (
                 <div className="space-y-4">
-                  <div className="flex gap-2">
-                    <Button
-                      variant={isRecording ? "destructive" : "default"}
-                      onClick={isRecording ? stopRecording : startRecording}
-                      className="flex-1"
-                    >
-                      {isRecording ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin mr-2" /> Recording…
-                        </>
-                      ) : (
-                        <>
-                          <Mic2 className="h-4 w-4 mr-2" /> Start Recording
-                        </>
-                      )}
-                    </Button>
-                  </div>
-
-                  <div
-                    className="border-2 border-dashed border-border rounded-xl p-6 text-center"
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={handleAudioDrop}
-                  >
-                    <p className="text-sm text-muted-foreground">Drag & drop audio file here, or record above</p>
-                    <p className="text-xs text-muted-foreground">Supports: MP3, WAV, WebM, OGG</p>
+                  <div className="flex items-center gap-2 p-4 rounded-xl bg-muted/50 text-sm">
+                    <Mic2 className="h-4 w-4 text-foreground" />
+                    <span>Your microphone is live — start speaking and the agent will respond with the selected voice.</span>
                   </div>
 
                   <div className="space-y-2">

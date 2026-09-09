@@ -13,6 +13,7 @@ import type { DesignVoiceResponse, CloneVoiceResponse } from "@/lib/inworld";
 
 export interface InworldVoice {
   id: string;
+  inworldVoiceId?: string;
   name: string;
   description?: string;
   language?: string;

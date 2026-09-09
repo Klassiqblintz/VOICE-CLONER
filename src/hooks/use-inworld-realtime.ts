@@ -22,6 +22,7 @@ export interface RealtimeSession {
 export interface RealtimeMessage {
   type: string;
   event_id?: string;
+  delta?: string;
   response?: {
     audio?: { delta: string };
     text?: { delta: string; done?: boolean };
@@ -30,190 +31,285 @@ export interface RealtimeMessage {
   error?: { message: string };
 }
 
+/**
+ * Inworld's Realtime transport uses OpenRouter-style model ids. Map the
+ * friendly ids the UI exposes to router ids; pass unknown ids through.
+ */
+const MODEL_MAP: Record<string, string> = {
+  "gpt-4o": "openai/gpt-4o",
+  "gpt-4o-mini": "openai/gpt-4o-mini",
+  "claude-3-5-sonnet": "anthropic/claude-3.5-sonnet",
+  "claude-3-haiku": "anthropic/claude-3-haiku",
+  "gemini-1.5-pro": "google/gemini-1.5-pro",
+  "gemini-1.5-flash": "google/gemini-1.5-flash",
+  "llama-3.1-70b": "meta-llama/llama-3.1-70b-instruct",
+  "llama-3.1-8b": "meta-llama/llama-3.1-8b-instruct",
+  "mistral-large": "mistralai/mistral-large",
+  "mixtral-8x7b": "mistralai/mixtral-8x7b-instruct",
+};
+
+function toRoutedModel(id: string): string {
+  return MODEL_MAP[id] ?? id;
+}
+
+function buildSession(config: RealtimeSessionConfig): Record<string, unknown> {
+  return {
+    type: "realtime",
+    model: toRoutedModel(config.model),
+    output_modalities: ["audio", "text"],
+    ...(config.instructions ? { instructions: config.instructions } : {}),
+    audio: {
+      input: {
+        transcription: { model: "inworld/inworld-stt-1" },
+        ...(config.turnDetection
+          ? {
+              turn_detection: {
+                type: "semantic_vad",
+                eagerness: config.turnDetection.eagerness,
+                create_response: true,
+                interrupt_response: true,
+              },
+            }
+          : {}),
+      },
+      output: {
+        voice: config.voice,
+        ...(config.ttsModel ? { model: config.ttsModel } : {}),
+        ...(config.deliveryMode
+          ? { delivery_mode: config.deliveryMode === "EXPRESSIVE" ? "CREATIVE" : config.deliveryMode }
+          : {}),
+      },
+    },
+  };
+}
+
+async function waitForIceGathering(pc: RTCPeerConnection, timeoutMs = 4000): Promise<void> {
+  if (pc.iceGatheringState === "complete") return;
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(finish, timeoutMs);
+    function finish() {
+      pc.removeEventListener("icegatheringstatechange", check);
+      clearTimeout(timer);
+      resolve();
+    }
+    function check() {
+      if (pc.iceGatheringState === "complete") finish();
+    }
+    pc.addEventListener("icegatheringstatechange", check);
+  });
+}
+
 export function useInworldRealtime() {
-  const [ws, setWs] = useState<WebSocket | null>(null);
-  const [session, setSession] = useState<RealtimeSession | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [audioChunks, setAudioChunks] = useState<Uint8Array[]>([]);
   const [transcript, setTranscript] = useState("");
-  const audioRef = useRef<AudioContext | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const isRecordingRef = useRef(false);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+  const dcRef = useRef<RTCDataChannel | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+
+  const handleMessage = useCallback((message: RealtimeMessage) => {
+    if (message.type === "response.output_text.delta") {
+      if (typeof message.delta === "string") setTranscript((prev) => prev + message.delta);
+      return;
+    }
+    if (message.type === "response.text.delta" && message.response?.text?.delta) {
+      setTranscript((prev) => prev + (message.response?.text?.delta ?? ""));
+      return;
+    }
+    if (message.type === "error") {
+      const msg = message.error?.message || "Unknown error";
+      setError(msg);
+      toast(msg, "error");
+    }
+  }, []);
 
   const cleanup = useCallback(() => {
-    if (ws) {
-      ws.onopen = null;
-      ws.onmessage = null;
-      ws.onerror = null;
-      ws.onclose = null;
-      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
-        ws.close();
-      }
+    if (audioElRef.current) {
+      const audioEl = audioElRef.current;
+      audioElRef.current = null;
+      audioEl.pause();
+      audioEl.srcObject = null;
     }
-    if (audioRef.current) {
-      audioRef.current.close().catch(() => {});
-      audioRef.current = null;
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+
+    const dc = dcRef.current;
+    dcRef.current = null;
+    if (dc) {
+      dc.onopen = dc.onmessage = dc.onclose = dc.onerror = null;
+      if (dc.readyState === "open" || dc.readyState === "connecting") dc.close();
     }
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      mediaRecorderRef.current.stop();
+
+    const pc = pcRef.current;
+    pcRef.current = null;
+    if (pc) {
+      pc.ontrack = null;
+      pc.onconnectionstatechange = null;
+      pc.close();
     }
-    setWs(null);
-    setSession(null);
+
     setIsConnected(false);
     setIsConnecting(false);
-    setAudioChunks([]);
     setTranscript("");
-    isRecordingRef.current = false;
   }, []);
 
   const connect = useCallback(async (config: RealtimeSessionConfig) => {
     if (isConnecting || isConnected) return;
-    
+
+    cleanup();
     setIsConnecting(true);
     setError(null);
-    cleanup();
+
+    let pc: RTCPeerConnection | null = null;
+    let dc: RTCDataChannel | null = null;
+
+    const teardown = () => {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      const audioEl = audioElRef.current;
+      audioElRef.current = null;
+      if (audioEl) {
+        audioEl.pause();
+        audioEl.srcObject = null;
+      }
+      if (dc) {
+        dc.onopen = dc.onmessage = dc.onclose = dc.onerror = null;
+        dc.close();
+      }
+      if (pc) {
+        pc.ontrack = null;
+        pc.onconnectionstatechange = null;
+        pc.close();
+      }
+      pcRef.current = null;
+      dcRef.current = null;
+    };
 
     try {
-      const res = await fetch("/api/inworld/realtime/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
-        signal: AbortSignal.timeout(60_000),
-      });
-      const result = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(result.error ?? "Failed to create session");
-      setSession(result);
-      
-      const ws = new WebSocket(result.sessionUrl);
-      setWs(ws);
+      let iceServers: RTCIceServer[] = [];
+      try {
+        const iceRes = await fetch("/api/inworld/realtime/ice");
+        if (iceRes.ok) {
+          const iceJson = (await iceRes.json()) as { ice_servers?: RTCIceServer[] };
+          iceServers = iceJson.ice_servers ?? [];
+        }
+      } catch {
+        // ICE config is optional; fall back to browser defaults
+      }
 
-      ws.onopen = () => {
-        setIsConnected(true);
-        setIsConnecting(false);
-        console.log("[Inworld Realtime] Connected");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+
+      pc = new RTCPeerConnection({ iceServers });
+      pcRef.current = pc;
+
+      stream.getAudioTracks().forEach((track) => pc!.addTrack(track, stream));
+
+      pc.ontrack = (event) => {
+        const audioEl = document.createElement("audio");
+        audioEl.autoplay = true;
+        audioEl.srcObject = new MediaStream([event.track]);
+        audioElRef.current = audioEl;
       };
 
-      ws.onmessage = (event) => {
+      pc.onconnectionstatechange = () => {
+        const state = pc?.connectionState;
+        if (state === "connected") {
+          setIsConnected(true);
+          setIsConnecting(false);
+        } else if (state === "failed" || state === "closed") {
+          setIsConnected(false);
+          setIsConnecting(false);
+          if (state === "failed") setError("Realtime connection failed");
+        } else if (state === "disconnected") {
+          setIsConnected(false);
+        }
+      };
+
+      dc = pc.createDataChannel("oai-events", { ordered: true });
+      dcRef.current = dc;
+
+      dc.onopen = () => {
+        setIsConnected(true);
+        setIsConnecting(false);
+      };
+      dc.onclose = () => setIsConnected(false);
+      dc.onerror = () => setError("Realtime data channel error");
+      dc.onmessage = (event) => {
         try {
-          const message: RealtimeMessage = JSON.parse(event.data);
-          handleMessage(message);
+          handleMessage(JSON.parse(event.data));
         } catch (e) {
           console.error("[Inworld Realtime] Failed to parse message:", e);
         }
       };
 
-      ws.onerror = (err) => {
-        console.error("[Inworld Realtime] WebSocket error:", err);
-        setError("Connection error occurred");
-      };
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitForIceGathering(pc);
 
-      ws.onclose = (event) => {
-        console.log("[Inworld Realtime] Disconnected:", event.code, event.reason);
-        setIsConnected(false);
-        setIsConnecting(false);
-        if (event.code !== 1000) {
-          setError(`Disconnected: ${event.reason || event.code}`);
-        }
-      };
+      const signalingRes = await fetch("/api/inworld/realtime/calls", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sdp: pc.localDescription?.sdp ?? offer.sdp,
+          session: buildSession(config),
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      const signalingJson = (await signalingRes.json().catch(() => ({}))) as { sdp?: string; error?: string };
+      if (!signalingRes.ok || !signalingJson.sdp) {
+        throw new Error(signalingJson.error ?? "Failed to negotiate realtime session");
+      }
+
+      await pc.setRemoteDescription({ type: "answer", sdp: signalingJson.sdp });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to connect";
       setError(message);
       setIsConnecting(false);
+      setIsConnected(false);
       console.error("[Inworld Realtime] Connection error:", err);
+      teardown();
     }
-  }, []);
-
-  const handleMessage = useCallback((message: RealtimeMessage) => {
-    if (message.type === "response.audio.delta" && message.response?.audio?.delta) {
-      // Convert base64 audio to Uint8Array
-      const base64 = message.response.audio.delta;
-      const binary = atob(base64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      setAudioChunks(prev => [...prev, bytes]);
-      
-      // Play audio in real-time
-      playAudioChunk(bytes);
-    } else if (message.type === "response.text.delta" && message.response?.text?.delta) {
-      setTranscript(prev => prev + message.response!.text!.delta);
-    } else if (message.type === "response.done" || message.type === "response.text.done") {
-      // Finalize
-    } else if (message.type === "error") {
-      setError(message.error?.message || "Unknown error");
-      toast(message.error?.message || "Unknown error", "error");
-    }
-  }, []);
-
-  const playAudioChunk = useCallback((chunk: Uint8Array) => {
-    try {
-      if (!audioRef.current) {
-        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-        audioRef.current = audioContext;
-      }
-      // For simplicity, we accumulate chunks and play when we have enough
-      // In production, you'd use AudioWorklet or a proper streaming audio player
-    } catch (e) {
-      console.error("[Inworld Realtime] Audio playback error:", e);
-    }
-  }, []);
+  }, [handleMessage, isConnecting, isConnected, cleanup]);
 
   const sendText = useCallback((text: string) => {
-    if (ws?.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({
-        type: "conversation.item.create",
-        item: {
-          type: "message",
-          role: "user",
-          content: [{ type: "input_text", text }],
-        },
-      }));
-      ws.send(JSON.stringify({ type: "response.create" }));
+    const dc = dcRef.current;
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    if (dc?.readyState === "open") {
+      dc.send(
+        JSON.stringify({
+          type: "conversation.item.create",
+          item: { type: "message", role: "user", content: [{ type: "input_text", text: trimmed }] },
+        })
+      );
+      dc.send(JSON.stringify({ type: "response.create" }));
     }
-  }, [ws]);
+  }, []);
 
-  const sendAudio = useCallback((audioData: ArrayBuffer) => {
-    if (ws?.readyState === WebSocket.OPEN) {
-      // Convert to base64
-      const base64 = btoa(String.fromCharCode(...new Uint8Array(audioData)));
-      ws.send(JSON.stringify({
-        type: "input_audio_buffer.append",
-        audio: base64,
-      }));
-    }
-  }, [ws]);
-
-  const commitAudio = useCallback(() => {
-    if (ws?.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
-      ws.send(JSON.stringify({ type: "response.create" }));
-    }
-  }, [ws]);
+  const sendAudio = useCallback((_audioData: ArrayBuffer) => {
+    // Mic audio streams over RTP automatically in the WebRTC transport —
+    // no manual encoding/sending required.
+  }, []);
 
   const disconnect = useCallback(() => {
     cleanup();
   }, [cleanup]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => cleanup();
   }, [cleanup]);
 
   return {
-    session,
     isConnected,
     isConnecting,
     error,
-    audioChunks,
     transcript,
     connect,
     disconnect,
     sendText,
     sendAudio,
-    commitAudio,
   };
 }

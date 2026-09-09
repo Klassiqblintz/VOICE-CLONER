@@ -114,6 +114,22 @@ async function inworldFetch(path: string, init: RequestInit, apiKey: string): Pr
   });
 }
 
+/**
+ * Inworld's realtime signaling/ICE endpoints authenticate with the API key as a
+ * Bearer token (see the WebRTC transport docs).
+ */
+async function inworldBearerFetch(path: string, init: RequestInit, apiKey: string): Promise<Response> {
+  return fetch(`${INWORLD_BASE}${path}`, {
+    ...init,
+    headers: {
+      "Authorization": `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      ...init.headers,
+    },
+    signal: init.signal ?? AbortSignal.timeout(30_000),
+  });
+}
+
 async function inworldError(res: Response): Promise<InworldApiError> {
   let detail = `Inworld API error (${res.status})`;
   let errorCode: string | undefined;
@@ -506,6 +522,44 @@ export async function createRealtimeSession(
     sessionUrl: `wss://api.inworld.ai/api/v1/realtime/session?key=${encodeURIComponent(sessionId)}&protocol=realtime`,
     sessionId,
   };
+}
+
+/**
+ * Fetch STUN/TURN servers for the Inworld WebRTC transport.
+ * Endpoint: GET /v1/realtime/ice-servers
+ */
+export async function fetchInworldIceServers(apiKey: string): Promise<RTCIceServer[]> {
+  const res = await inworldBearerFetch("/v1/realtime/ice-servers", { method: "GET" }, apiKey);
+  if (!res.ok) throw await inworldError(res);
+  const json = (await res.json()) as { ice_servers?: RTCIceServer[] };
+  return json.ice_servers ?? [];
+}
+
+/**
+ * Exchange SDP with the Inworld WebRTC proxy.
+ * Endpoint: POST /v1/realtime/calls
+ */
+export async function createInworldRealtimeCall(
+  apiKey: string,
+  body: { sdp: string; session?: Record<string, unknown> }
+): Promise<{ sdp: string }> {
+  const res = await inworldBearerFetch("/v1/realtime/calls", {
+    method: "POST",
+    body: JSON.stringify(body),
+  }, apiKey);
+
+  if (!res.ok) throw await inworldError(res);
+
+  const contentType = res.headers.get("content-type") ?? "";
+  if (contentType.includes("application/sdp")) {
+    const sdp = await res.text();
+    return { sdp };
+  }
+  const json = (await res.json()) as { sdp?: string };
+  if (!json.sdp) {
+    throw new InworldApiError("Inworld realtime signaling returned no SDP answer", 502);
+  }
+  return { sdp: json.sdp };
 }
 
 /**
