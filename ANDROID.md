@@ -19,8 +19,6 @@ node scripts/bump-android-version.mjs
 
 ## Offline
 * `public/sw.js` caches shell + `/offline.html` (registered in `layout.tsx`).
-* `NativeInit` shows “You’re offline” banner via `@capacitor/network`.
-* Native downloads via `@capacitor/filesystem` still require connectivity; otherwise cached web assets show.
 
 ## Native features wired
 * **Camera** — `pickCameraPhoto()` in `src/lib/native.ts` (`@capacitor/camera`) — prompt for camera vs gallery.

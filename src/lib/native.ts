@@ -47,18 +47,6 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
-export function useNetworkStatus(onChange?: (online: boolean)=>void) {
-  if (typeof window === "undefined") return;
-  import("@capacitor/network").then(({ Network }) => {
-    Network.getStatus().then(s => onChange?.(s.connected));
-    Network.addListener("networkStatusChange", s => onChange?.(s.connected));
-  }).catch(()=> {
-    onChange?.(navigator.onLine);
-    window.addEventListener("online", ()=>onChange?.(true));
-    window.addEventListener("offline", ()=>onChange?.(false));
-  });
-}
-
 export async function initPush(onToken?: (t:string)=>void, onNotification?: (n:unknown)=>void) {
   if (!isNative) return;
   const { PushNotifications } = await import("@capacitor/push-notifications");
