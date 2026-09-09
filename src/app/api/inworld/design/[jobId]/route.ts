@@ -28,17 +28,39 @@ export async function GET(_req: Request, { params }: { params: Params }) {
     return NextResponse.json({ status: "not_found", candidates: [] }, { status: 404 });
   }
 
-  const candidates = (design.candidates as unknown as string[]) ?? [];
+  const raw = Array.isArray(design.candidates as unknown) ? (design.candidates as unknown as unknown[]) : [];
+  const candidateEntries = raw
+    .map((c) => {
+      if (typeof c === "string") return { voiceId: c, previewText: undefined, previewAudio: undefined };
+      const o = c as { voiceId?: unknown; previewText?: unknown; previewAudio?: unknown };
+      const voiceId = String(o.voiceId ?? "").trim();
+      if (!voiceId) return null;
+      return {
+        voiceId,
+        previewText: typeof o.previewText === "string" ? o.previewText : undefined,
+        previewAudio: typeof o.previewAudio === "string" ? o.previewAudio : undefined,
+      };
+    })
+    .filter((c): c is NonNullable<typeof c> => c !== null);
+
+  const candidates = candidateEntries.map((c) => ({
+    voiceId: c.voiceId,
+    previewText: c.previewText ?? undefined,
+    previewAudio: c.previewAudio ?? undefined,
+  }));
+
+  const voiceId = candidates[0]?.voiceId;
   if (design.status === "completed" || (candidates.length > 0 && design.status !== "failed")) {
     return NextResponse.json({
       status: "completed",
       candidates,
-      voiceId: candidates[0],
+      voiceId,
     });
   }
 
   return NextResponse.json({
     status: design.status,
     candidates,
+    voiceId,
   });
 }

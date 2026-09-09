@@ -51,9 +51,16 @@ export interface DesignVoiceRequest {
   stabilityMode: "EXPRESSIVE" | "BALANCED" | "STABLE";
 }
 
+export interface DesignPreviewVoice {
+  voiceId: string;
+  previewText?: string;
+  previewAudio?: string;
+}
+
 export interface DesignVoiceResponse {
   jobId: string;
   candidates: string[];
+  previews: DesignPreviewVoice[];
   status: "generating" | "completed" | "failed";
 }
 
@@ -170,7 +177,8 @@ async function inworldError(res: Response): Promise<InworldApiError> {
 }
 
 const DEFAULT_LANG_CODE = "AUTO";
-const DEFAULT_DESIGN_PREVIEW = "This is a sample of my newly designed voice.";
+const DEFAULT_DESIGN_PREVIEW =
+  "This is a sample of my newly designed voice, crafted just for you. I hope you enjoy the natural tone and clarity it brings to every conversation.";
 
 const LANG_CODE_MAP: Record<string, string> = {
   en: "EN_US", es: "ES_ES", fr: "FR_FR", de: "DE_DE", it: "IT_IT", pt: "PT_PT",
@@ -234,25 +242,25 @@ function mapInworldVoice(v: RawInworldVoice): InworldVoice {
   };
 }
 
-function extractVoiceIds(json: unknown): string[] {
+function extractDesignPreviews(json: unknown): DesignPreviewVoice[] {
   if (!json || typeof json !== "object") return [];
   const j = json as Record<string, unknown>;
-  const candidates = Array.isArray(j.voices) ? j.voices : Array.isArray(j.candidates) ? j.candidates : Array.isArray(j.previews) ? j.previews : null;
-  if (candidates) {
-    return candidates
-      .map((c: unknown) => {
-        if (typeof c === "string") return c;
-        if (c && typeof c === "object") {
-          const o = c as Record<string, unknown>;
-          return String(o.voiceId ?? o.id ?? "");
-        }
-        return "";
-      })
-      .filter(Boolean);
-  }
-  const single = (j.voice ?? j) as Record<string, unknown>;
-  const id = String(single.voiceId ?? single.id ?? "");
-  return id ? [id] : [];
+  const raw = Array.isArray(j.previewVoices) ? (j.previewVoices as unknown[]) : [];
+  if (raw.length === 0) return [];
+
+  return raw
+    .map((p): DesignPreviewVoice | null => {
+      if (!p || typeof p !== "object") return null;
+      const o = p as Record<string, unknown>;
+      const voiceId = String(o.voiceId ?? o.id ?? "").trim();
+      if (!voiceId) return null;
+      return {
+        voiceId,
+        previewText: typeof o.previewText === "string" ? o.previewText : undefined,
+        previewAudio: typeof o.previewAudio === "string" ? o.previewAudio : undefined,
+      };
+    })
+    .filter((p): p is DesignPreviewVoice => p !== null);
 }
 
 const AUDIO_ENCODING_MAP: Record<string, string> = {
@@ -405,8 +413,14 @@ export async function designInworldVoice(
 
   if (!res.ok) throw await inworldError(res);
   const json = await res.json();
-  const candidates = extractVoiceIds(json);
-  return { jobId: "", candidates, status: candidates.length > 0 ? "completed" : "generating" };
+  const previews = extractDesignPreviews(json);
+  const candidates = previews.map((p) => p.voiceId);
+  return {
+    jobId: "",
+    candidates,
+    previews,
+    status: candidates.length > 0 ? "completed" : "generating",
+  };
 }
 
 /**

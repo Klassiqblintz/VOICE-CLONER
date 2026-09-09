@@ -49,8 +49,11 @@ export async function POST(req: Request, { params }: { params: Params }) {
     return NextResponse.json({ error: "Design job not found" }, { status: 404 });
   }
 
-  const candidates = (design.candidates as unknown as string[]) ?? [];
-  if (!candidates.includes(candidateId)) {
+  const raw = Array.isArray(design.candidates as unknown) ? (design.candidates as unknown as unknown[]) : [];
+  const candidateIds = raw.map((c: unknown) =>
+    typeof c === "string" ? c : String((c as { voiceId?: unknown })?.voiceId ?? "")
+  );
+  if (!candidateIds.includes(candidateId)) {
     return NextResponse.json({ error: "Candidate voice not part of this design job" }, { status: 400 });
   }
 

@@ -1,27 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
 import { toast } from "@/store/toast";
-import { useInworldModels } from "@/hooks/use-inworld";
-import { Mic2, Sparkles, Loader2, Play } from "lucide-react";
+import { Mic2, Sparkles, Play, Pause } from "lucide-react";
+
+interface DesignCandidate {
+  voiceId: string;
+  previewText?: string;
+  previewAudio?: string;
+}
+
+function audioUrlFromBase64(base64: string): string {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const type = binary.startsWith("RIFF") ? "audio/wav" : "audio/mp3";
+  return URL.createObjectURL(new Blob([bytes], { type }));
+}
 
 export function KikiDesignTab() {
-  const { STABILITY_MODES } = useInworldModels();
   const [prompt, setPrompt] = useState("");
-  const [stabilityMode, setStabilityMode] = useState<"EXPRESSIVE" | "BALANCED" | "STABLE">("BALANCED");
   const [designing, setDesigning] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
-  const [candidates, setCandidates] = useState<string[]>([]);
+  const [candidates, setCandidates] = useState<DesignCandidate[]>([]);
   const [selectedCandidate, setSelectedCandidate] = useState<string | null>(null);
   const [polling, setPolling] = useState(false);
   const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [language, setLanguage] = useState("en");
-  const [accent, setAccent] = useState("");
+  const [previewingId, setPreviewingId] = useState<string | null>(null);
+  const previewElRef = useRef<HTMLAudioElement | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,7 +48,7 @@ export function KikiDesignTab() {
       const res = await fetch("/api/inworld/design", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: prompt.trim(), stabilityMode }),
+        body: JSON.stringify({ prompt: prompt.trim() }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -74,7 +83,7 @@ export function KikiDesignTab() {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error ?? "Poll failed");
 
-        if (json.status === "completed" && json.candidates) {
+        if (json.status === "completed" && json.candidates?.length > 0) {
           setCandidates(json.candidates);
           setPolling(false);
           toast("Voice design complete — preview candidates below", "success");
@@ -116,8 +125,10 @@ export function KikiDesignTab() {
       }
 
       toast(`Voice "${json.title}" saved to your library!`, "success");
+      stopPreview();
       setCandidates([]);
       setJobId(null);
+      setSelectedCandidate(null);
       setTitle("");
       setPrompt("");
     } catch {
@@ -125,9 +136,45 @@ export function KikiDesignTab() {
     }
   }
 
-  async function previewCandidate(candidateId: string) {
-    toast("Preview feature coming soon", "info");
+  function stopPreview() {
+    const el = previewElRef.current;
+    previewElRef.current = null;
+    setPreviewingId(null);
+    if (el) {
+      el.pause();
+      URL.revokeObjectURL(el.src);
+    }
   }
+
+  function togglePreview(candidate: DesignCandidate) {
+    if (previewingId === candidate.voiceId) {
+      stopPreview();
+      return;
+    }
+    stopPreview();
+
+    if (!candidate.previewAudio) {
+      toast("No preview audio available for this candidate", "info");
+      return;
+    }
+
+    try {
+      const url = audioUrlFromBase64(candidate.previewAudio);
+      const audio = new Audio(url);
+      previewElRef.current = audio;
+      setPreviewingId(candidate.voiceId);
+      audio.onended = () => stopPreview();
+      audio.onerror = () => stopPreview();
+      audio.play().catch(() => {
+        stopPreview();
+        toast("Could not play preview", "error");
+      });
+    } catch {
+      toast("Could not decode preview audio", "error");
+    }
+  }
+
+  const selectedIndex = selectedCandidate ? candidates.findIndex((c) => c.voiceId === selectedCandidate) : -1;
 
   return (
     <div className="space-y-5">
@@ -135,7 +182,7 @@ export function KikiDesignTab() {
         <div className="flex items-start gap-2">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
           Describe the voice you want in natural language — age, accent, tone, energy, style.
-          Inworld will generate 3-5 candidates for you to choose from.
+          Inworld will generate preview candidates for you to choose from.
         </div>
       </div>
 
@@ -167,15 +214,6 @@ export function KikiDesignTab() {
             />
             <p className="text-xs text-muted-foreground">{prompt.length}/1000 characters</p>
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="design-stability">Stability Mode</Label>
-            <Select id="design-stability" value={stabilityMode} onChange={(e) => setStabilityMode(e.target.value as any)} disabled={designing || polling}>
-              {STABILITY_MODES.map((m) => (
-                <option key={m.id} value={m.id}>{m.name} — {m.description}</option>
-              ))}
-            </Select>
-          </div>
         </div>
 
         <Button type="submit" disabled={designing || polling} loading={designing} className="w-full">
@@ -187,30 +225,30 @@ export function KikiDesignTab() {
         <div className="space-y-4">
           <h3 className="font-medium">Generated Candidates — Preview & Select</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {candidates.map((candidateId, index) => (
-              <div key={candidateId} className={`glass-card rounded-xl p-4 ${selectedCandidate === candidateId ? "ring-2 ring-cyan-500" : ""}`}>
+            {candidates.map((c, index) => (
+              <div key={c.voiceId} className={`glass-card rounded-xl p-4 ${selectedCandidate === c.voiceId ? "ring-2 ring-cyan-500" : ""}`}>
                 <div className="flex items-center justify-between mb-3">
                   <span className="font-medium">Candidate {index + 1}</span>
                   <div className="flex gap-1">
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => previewCandidate(candidateId)}
-                      disabled={polling}
+                      onClick={() => togglePreview(c)}
                       aria-label="Preview"
                     >
-                      <Play className="h-4 w-4" />
+                      {previewingId === c.voiceId ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                     </Button>
                     <Button
-                      variant={selectedCandidate === candidateId ? "default" : "outline"}
+                      variant={selectedCandidate === c.voiceId ? "default" : "outline"}
                       size="icon"
-                      onClick={() => setSelectedCandidate(candidateId)}
+                      onClick={() => setSelectedCandidate(c.voiceId)}
                       disabled={polling}
                     >
                       <Mic2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
+                {c.previewText && <p className="text-xs text-muted-foreground mb-3 line-clamp-3">{c.previewText}</p>}
                 <p className="text-xs text-muted-foreground mb-3">Click to select this candidate</p>
               </div>
             ))}
@@ -219,7 +257,7 @@ export function KikiDesignTab() {
           {selectedCandidate && !polling && (
             <div className="glass-card rounded-xl p-4 border-cyan-500/30 bg-cyan-500/5">
               <div className="space-y-3">
-                <p className="text-sm font-medium">Selected: Candidate {candidates.indexOf(selectedCandidate) + 1}</p>
+                <p className="text-sm font-medium">Selected: Candidate {selectedIndex + 1}</p>
                 <div className="space-y-2">
                   <Label htmlFor="save-title">Voice Name (required)</Label>
                   <Input

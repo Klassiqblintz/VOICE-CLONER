@@ -31,21 +31,26 @@ export async function POST(req: Request) {
   if (!promptOk) {
     return NextResponse.json({ error: "Prompt must be 10-1000 characters" }, { status: 400 });
   }
-  if (!["EXPRESSIVE", "BALANCED", "STABLE"].includes(stabilityMode)) {
-    return NextResponse.json({ error: "Invalid stability mode" }, { status: 400 });
-  }
 
   try {
-    const result = await designInworldVoice(resolveInworldApiKey(user.inworldApiKey || undefined), { prompt, stabilityMode });
+    const result = await designInworldVoice(resolveInworldApiKey(user.inworldApiKey || undefined), {
+      prompt,
+      stabilityMode: ["EXPRESSIVE", "BALANCED", "STABLE"].includes(stabilityMode) ? stabilityMode : "BALANCED",
+    });
 
-    // Create VoiceDesign record
+    // Create VoiceDesign record; candidates are persisted as objects so
+    // preview text/audio survive polling and refreshes.
     const design = await prisma.voiceDesign.create({
       data: {
         userId: user.id,
         prompt,
-        stabilityMode,
+        stabilityMode: "BALANCED",
         status: result.status,
-        candidates: result.candidates,
+        candidates: result.previews.map((p) => ({
+          voiceId: p.voiceId,
+          previewText: p.previewText ?? null,
+          previewAudio: p.previewAudio ?? null,
+        })),
       },
     });
 
@@ -53,7 +58,7 @@ export async function POST(req: Request) {
       {
         designId: design.id,
         jobId: design.id,
-        candidates: result.candidates,
+        candidates: result.previews,
         status: result.status,
       },
       { status: 201 }
