@@ -560,10 +560,14 @@ export async function fetchInworldIceServers(apiKey: string): Promise<RTCIceServ
  * The proxy returns the raw SDP answer as the response body.
  */
 export async function createInworldRealtimeCall(apiKey: string, sdp: string): Promise<{ sdp: string }> {
+  // SDP media descriptions are CRLF-terminated; a missing trailing line break
+  // can make Inworld's parser reject an otherwise-valid offer.
+  const body = sdp.endsWith("\r\n") ? sdp : `${sdp}\r\n`;
+
   const res = await inworldBearerFetch("/v1/realtime/calls", {
     method: "POST",
     headers: { "Content-Type": "application/sdp" },
-    body: sdp,
+    body,
   }, apiKey);
 
   if (!res.ok) throw await inworldError(res);

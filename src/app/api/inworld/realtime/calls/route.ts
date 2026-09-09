@@ -15,16 +15,18 @@ export async function POST(req: Request) {
     throw e;
   }
 
-  const sdp = (await req.text()).trim();
-  if (!sdp) {
+  // Forward the SDP byte-for-byte — trimming or re-encoding it (stripping the
+  // trailing CRLF, normalizing line endings) breaks Inworld's SDP parser.
+  const rawSdp = await req.text();
+  if (!rawSdp.trim()) {
     return NextResponse.json({ error: "SDP offer is required" }, { status: 400 });
   }
-  if (sdp.length > 200_000) {
+  if (rawSdp.length > 200_000) {
     return NextResponse.json({ error: "SDP offer is too large" }, { status: 400 });
   }
 
   try {
-    const result = await createInworldRealtimeCall(resolveInworldApiKey(user.inworldApiKey || undefined), sdp);
+    const result = await createInworldRealtimeCall(resolveInworldApiKey(user.inworldApiKey || undefined), rawSdp);
     return new NextResponse(result.sdp, {
       status: 200,
       headers: { "Content-Type": "application/sdp" },
@@ -33,7 +35,8 @@ export async function POST(req: Request) {
     if (err instanceof InworldApiError) {
       console.error("[inworld/realtime/calls] Inworld API error:", err.message, "status:", err.status);
       const status = err.status >= 400 && err.status < 500 ? err.status : 502;
-      return NextResponse.json({ error: err.message, errorCode: err.errorCode }, { status });
+      const preview = rawSdp.slice(0, 120).replace(/[\r\n]+/g, "\\n");
+      return NextResponse.json({ error: `${err.message} (offer ${rawSdp.length} bytes, starts: ${preview})`, errorCode: err.errorCode }, { status });
     }
     console.error("[inworld/realtime/calls] Unexpected error:", err);
     return NextResponse.json({ error: "Failed to start realtime session" }, { status: 502 });
