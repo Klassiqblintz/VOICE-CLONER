@@ -135,10 +135,29 @@ async function inworldError(res: Response): Promise<InworldApiError> {
   let errorCode: string | undefined;
   try {
     const json = await res.json();
-    if (json.message) detail = json.message;
-    else if (json.error) detail = json.error;
-    else if (json.detail) detail = json.detail;
-    else if (json.errorCode) detail = json.errorCode;
+
+    const asString = (v: unknown): string | undefined =>
+      typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : undefined;
+
+    const nested = (v: unknown): string | undefined => {
+      if (Array.isArray(v) && v.length === 1) {
+        if (typeof v[0] === "string") return v[0];
+        if (typeof v[0] === "object" && v[0] !== null) return nested(v[0]);
+      }
+      if (v && typeof v === "object") {
+        const obj = v as Record<string, unknown>;
+        return asString(obj.message) ?? asString(obj.detail) ?? asString(obj.error_code);
+      }
+      return undefined;
+    };
+
+    detail =
+      asString(json.message) ??
+      asString(json.detail) ??
+      asString(json.error_code) ??
+      nested(json.error) ??
+      asString(json.error) ??
+      detail;
     if (json.error_code) errorCode = json.error_code;
   } catch {
     const text = await res.text().catch(() => "");

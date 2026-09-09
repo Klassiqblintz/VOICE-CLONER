@@ -53,6 +53,13 @@ function toRoutedModel(id: string): string {
 }
 
 function buildSession(config: RealtimeSessionConfig): Record<string, unknown> {
+  const delivery =
+    config.deliveryMode === undefined
+      ? undefined
+      : config.deliveryMode === "EXPRESSIVE"
+        ? "CREATIVE"
+        : config.deliveryMode;
+
   return {
     type: "realtime",
     model: toRoutedModel(config.model),
@@ -75,9 +82,16 @@ function buildSession(config: RealtimeSessionConfig): Record<string, unknown> {
       output: {
         voice: config.voice,
         ...(config.ttsModel ? { model: config.ttsModel } : {}),
-        ...(config.deliveryMode
-          ? { delivery_mode: config.deliveryMode === "EXPRESSIVE" ? "CREATIVE" : config.deliveryMode }
-          : {}),
+      },
+    },
+    providerData: {
+      stt: {
+        voice_profile: true,
+        ...(config.language ? { language_hints: [config.language.toUpperCase()] } : {}),
+      },
+      tts: {
+        ...(config.language ? { language: config.language.toUpperCase() } : {}),
+        ...(delivery ? { delivery_mode: delivery } : {}),
       },
     },
   };
@@ -234,6 +248,12 @@ export function useInworldRealtime() {
       dc.onopen = () => {
         setIsConnected(true);
         setIsConnecting(false);
+        // Patch/confirm the initial config the way the docs recommend — partial
+        // updates merge over the config sent during signaling.
+        const channel = dc;
+        if (channel && channel.readyState === "open") {
+          channel.send(JSON.stringify({ type: "session.update", session: buildSession(config) }));
+        }
       };
       dc.onclose = () => setIsConnected(false);
       dc.onerror = () => setError("Realtime data channel error");
@@ -258,9 +278,13 @@ export function useInworldRealtime() {
         }),
         signal: AbortSignal.timeout(60_000),
       });
-      const signalingJson = (await signalingRes.json().catch(() => ({}))) as { sdp?: string; error?: string };
+      const signalingJson = (await signalingRes.json().catch(() => ({}))) as { sdp?: string; error?: unknown };
       if (!signalingRes.ok || !signalingJson.sdp) {
-        throw new Error(signalingJson.error ?? "Failed to negotiate realtime session");
+        const rawError =
+          typeof signalingJson.error === "string"
+            ? signalingJson.error
+            : JSON.stringify(signalingJson.error ?? "Failed to negotiate realtime session");
+        throw new Error(rawError);
       }
 
       await pc.setRemoteDescription({ type: "answer", sdp: signalingJson.sdp });
