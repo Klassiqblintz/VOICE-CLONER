@@ -556,29 +556,19 @@ export async function fetchInworldIceServers(apiKey: string): Promise<RTCIceServ
 
 /**
  * Exchange SDP with the Inworld WebRTC proxy.
- * Endpoint: POST /v1/realtime/calls
+ * Endpoint: POST /v1/realtime/calls (raw SDP offer, application/sdp).
+ * The proxy returns the raw SDP answer as the response body.
  */
-export async function createInworldRealtimeCall(
-  apiKey: string,
-  body: { sdp: string; session?: Record<string, unknown> }
-): Promise<{ sdp: string }> {
+export async function createInworldRealtimeCall(apiKey: string, sdp: string): Promise<{ sdp: string }> {
   const res = await inworldBearerFetch("/v1/realtime/calls", {
     method: "POST",
-    body: JSON.stringify(body),
+    headers: { "Content-Type": "application/sdp" },
+    body: sdp,
   }, apiKey);
 
   if (!res.ok) throw await inworldError(res);
 
-  const contentType = res.headers.get("content-type") ?? "";
-  if (contentType.includes("application/sdp")) {
-    const sdp = await res.text();
-    return { sdp };
-  }
-  const json = (await res.json()) as { sdp?: string };
-  if (!json.sdp) {
-    throw new InworldApiError("Inworld realtime signaling returned no SDP answer", 502);
-  }
-  return { sdp: json.sdp };
+  return { sdp: await res.text() };
 }
 
 /**

@@ -271,23 +271,32 @@ export function useInworldRealtime() {
 
       const signalingRes = await fetch("/api/inworld/realtime/calls", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sdp: pc.localDescription?.sdp ?? offer.sdp,
-          session: buildSession(config),
-        }),
+        headers: { "Content-Type": "application/sdp" },
+        body: pc.localDescription?.sdp ?? offer.sdp,
         signal: AbortSignal.timeout(60_000),
       });
-      const signalingJson = (await signalingRes.json().catch(() => ({}))) as { sdp?: string; error?: unknown };
-      if (!signalingRes.ok || !signalingJson.sdp) {
-        const rawError =
-          typeof signalingJson.error === "string"
-            ? signalingJson.error
-            : JSON.stringify(signalingJson.error ?? "Failed to negotiate realtime session");
-        throw new Error(rawError);
+
+      const contentType = signalingRes.headers.get("content-type") ?? "";
+      let sdpAnswer: string | null = null;
+      let signalingError: string | null = null;
+
+      if (contentType.includes("application/sdp") || contentType.includes("text/")) {
+        sdpAnswer = await signalingRes.text();
+      } else {
+        const json = (await signalingRes.json().catch(() => ({}))) as { sdp?: string; error?: unknown };
+        if (signalingRes.ok && typeof json.sdp === "string") {
+          sdpAnswer = json.sdp;
+        } else {
+          signalingError =
+            typeof json.error === "string" ? json.error : JSON.stringify(json.error ?? `HTTP ${signalingRes.status}`);
+        }
       }
 
-      await pc.setRemoteDescription({ type: "answer", sdp: signalingJson.sdp });
+      if (!signalingRes.ok || !sdpAnswer) {
+        throw new Error(signalingError ?? `Failed to negotiate realtime session (${signalingRes.status})`);
+      }
+
+      await pc.setRemoteDescription({ type: "answer", sdp: sdpAnswer });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to connect";
       setError(message);

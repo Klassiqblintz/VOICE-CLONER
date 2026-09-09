@@ -15,14 +15,7 @@ export async function POST(req: Request) {
     throw e;
   }
 
-  let body: { sdp?: unknown; session?: unknown };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Expected JSON body" }, { status: 400 });
-  }
-
-  const sdp = String(body.sdp ?? "").trim();
+  const sdp = (await req.text()).trim();
   if (!sdp) {
     return NextResponse.json({ error: "SDP offer is required" }, { status: 400 });
   }
@@ -30,15 +23,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "SDP offer is too large" }, { status: 400 });
   }
 
-  const session = body.session && typeof body.session === "object" ? body.session : undefined;
-
   try {
-    const result = await createInworldRealtimeCall(resolveInworldApiKey(user.inworldApiKey || undefined), {
-      sdp,
-      session: session as Record<string, unknown> | undefined,
+    const result = await createInworldRealtimeCall(resolveInworldApiKey(user.inworldApiKey || undefined), sdp);
+    return new NextResponse(result.sdp, {
+      status: 200,
+      headers: { "Content-Type": "application/sdp" },
     });
-
-    return NextResponse.json({ sdp: result.sdp });
   } catch (err) {
     if (err instanceof InworldApiError) {
       console.error("[inworld/realtime/calls] Inworld API error:", err.message, "status:", err.status);
