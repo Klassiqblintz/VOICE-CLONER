@@ -21,8 +21,152 @@ model User {
   voices          Voice[]
   generations     Generation[]
   presets         Preset[]
+  wallet          Wallet?
+  transactions    Transaction[]
+  paymentMethods  PaymentMethod[]
+  subscriptions   Subscription[]
+  payoutAccounts  PayoutAccount[]
+  payouts         Payout[]
 
   @@index([referredBy])
+}
+
+model Wallet {
+  id                    String    @id @default(uuid())
+  userId                String    @unique
+  tier                  String    @default("free")
+  availableCredits      Int       @default(0)
+  lifetimeGrantedCredits Int      @default(0)
+  lifetimeSpentCredits  Int       @default(0)
+  lastAllowanceMonth    String? // "YYYY-MM" of the last free monthly allowance grant
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Transaction {
+  id           String   @id @default(uuid())
+  userId       String
+  type         String // "topup" | "allowance" | "generation" | "refund" | "bonus"
+  provider     String   @default("internal") // "paystack" | "stripe" | "internal"
+  providerRef  String?  @unique
+  amountCredits Int
+  amountUsdCents Int?
+  amountNgnKobo  Int?
+  status       String   @default("pending") // "pending" | "completed" | "failed" | "refunded"
+  metadata     Json?
+  createdAt    DateTime @default(now())
+  completedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([providerRef])
+  @@index([status])
+}
+
+model PaymentMethod {
+  id           String   @id @default(uuid())
+  userId       String
+  provider     String // "paystack" | "stripe"
+  providerPmId String // paystack authorization_code / stripe payment_method id
+  type         String   @default("card") // "card" | "bank_account" | "ussd"
+  brand        String?
+  last4        String?
+  expMonth     Int?
+  expYear      Int?
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model WebhookEvent {
+  id               String   @id @default(uuid())
+  provider         String // "paystack" | "stripe" | "flutterwave"
+  eventType        String
+  payload          Json
+  processed        Boolean  @default(false)
+  processingError  String?
+  retryCount       Int      @default(0)
+  createdAt        DateTime @default(now())
+  processedAt      DateTime?
+
+  @@index([provider, processed])
+}
+
+model Subscription {
+  id                  String    @id @default(uuid())
+  userId              String
+  provider            String    @default("paystack")
+  providerSubId       String    @unique
+  planCode            String
+  planId              String? // our catalog plan id (e.g. "pro")
+  monthlyCredits      Int       @default(0)
+  unlimited           Boolean   @default(false)
+  amountKobo          Int?      @default(0)
+  currency            String    @default("NGN")
+  status              String    @default("active") // "pending" | "active" | "attention" | "non-renewing" | "completed" | "cancelled"
+  currentPeriodStart  DateTime?
+  currentPeriodEnd    DateTime?
+  cancelAtPeriodEnd   Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([planCode])
+  @@index([planId])
+}
+
+model PayoutAccount {
+  id            String    @id @default(uuid())
+  userId        String
+  provider      String    @default("paystack")
+  providerRef   String    @unique // paystack recipient code
+  bankCode      String
+  bankName      String
+  accountNumber String
+  accountName   String
+  currency      String    @default("NGN")
+  isDefault     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payouts Payout[]
+
+  @@index([userId])
+}
+
+model Payout {
+  id              String    @id @default(uuid())
+  userId          String
+  provider        String    @default("paystack")
+  providerRef     String    @unique // paystack transfer code/reference
+  accountId       String
+  amountKobo      Int
+  amountCredits   Int
+  status          String    @default("pending") // "pending" | "processing" | "success" | "failed" | "reversed"
+  failureReason   String?
+  createdAt       DateTime  @default(now())
+  completedAt     DateTime?
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account PayoutAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([providerRef])
+  @@index([status])
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }
 
 model Preset {

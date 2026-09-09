@@ -19,6 +19,7 @@ import {
   Scissors,
   Shrink,
   Zap,
+  Wallet,
   LogOut,
   Menu,
   X,
@@ -50,6 +51,7 @@ const navItems = [
   { href: "/media-converter", label: "Media Converter", icon: Clapperboard },
   { href: "/lipsync", label: "Lip Sync", icon: Smile },
   { href: "/ai-chat", label: "AI Chat", icon: Bot },
+  { href: "/billing", label: "Billing", icon: Wallet },
 ];
 
 export function Sidebar({ userEmail }: { userEmail?: string }) {
