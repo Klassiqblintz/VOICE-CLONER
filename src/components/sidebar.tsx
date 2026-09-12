@@ -37,6 +37,7 @@ import { useTheme } from "@/store/theme";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/billing", label: "Billing", icon: Wallet },
   { href: "/klassiq-voice", label: "Klassiq Voice", icon: Sparkles },
   { href: "/clone", label: "Clone Voice", icon: Mic },
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
@@ -51,7 +52,6 @@ const navItems = [
   { href: "/media-converter", label: "Media Converter", icon: Clapperboard },
   { href: "/lipsync", label: "Lip Sync", icon: Smile },
   { href: "/ai-chat", label: "AI Chat", icon: Bot },
-  { href: "/billing", label: "Billing", icon: Wallet },
 ];
 
 export function Sidebar({ userEmail }: { userEmail?: string }) {
