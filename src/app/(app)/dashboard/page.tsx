@@ -1,20 +1,101 @@
 import type { Metadata } from "next";
-import { Mic, SlidersHorizontal, ArrowRight } from "lucide-react";
+import { Mic, SlidersHorizontal, Sparkles, AudioLines, Clapperboard, Bot, ArrowRight } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { DashboardStats } from "@/components/dashboard-stats";
 import { ReferralCard } from "@/components/referral-card";
 import { ActivityCard } from "@/components/activity-card";
 
-export const metadata: Metadata = { title: "Dashboard — Klassik-Klones" };
+export const metadata: Metadata = { title: "Dashboard — Klassiq-Klones" };
+
+interface QuickAction {
+  href: string;
+  label: string;
+  description: string;
+  icon: React.ReactNode;
+  badge?: string;
+}
+
+const QUICK_ACTIONS: QuickAction[] = [
+  {
+    href: "/clone",
+    label: "Clone a Voice",
+    description: "Record or upload a 10s–2min sample to create an instant voice clone.",
+    icon: <Mic className="h-6 w-6" />,
+  },
+  {
+    href: "/studio",
+    label: "Voice Studio",
+    description: "Generate TTS with prosody control, emotion tags, and waveform playback.",
+    icon: <SlidersHorizontal className="h-6 w-6" />,
+  },
+  {
+    href: "/klassiq-voice",
+    label: "Klassiq Voice",
+    description: "Premium voice models with enhanced quality and style options.",
+    icon: <Sparkles className="h-6 w-6" />,
+    badge: "New",
+  },
+  {
+    href: "/visualizer",
+    label: "Audio Visualizer",
+    description: "Real-time waveform and spectrum visualization for your audio.",
+    icon: <AudioLines className="h-6 w-6" />,
+  },
+  {
+    href: "/lipsync",
+    label: "Video & Lip Sync",
+    description: "Sync generated audio to video with AI-powered lip synchronization.",
+    icon: <Clapperboard className="h-6 w-6" />,
+  },
+  {
+    href: "/ai-chat",
+    label: "AI Assistant",
+    description: "Chat with AI to generate scripts, refine prompts, and brainstorm.",
+    icon: <Bot className="h-6 w-6" />,
+  },
+];
+
+function Avatar({ name }: { name?: string | null }) {
+  const initials = (name ?? "KK").slice(0, 2).toUpperCase();
+  return (
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
+      {initials}
+    </div>
+  );
+}
+
+function QuickActionCard({ action }: { action: QuickAction }) {
+  return (
+    <a
+      href={action.href}
+      className="group glass-card glass-card-hover rounded-2xl p-6"
+    >
+      {action.badge && (
+        <span className="absolute -top-2 -right-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+          {action.badge}
+        </span>
+      )}
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-foreground/5">
+        {action.icon}
+      </div>
+      <h2 className="font-semibold text-lg">{action.label}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{action.description}</p>
+      <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
+        Open <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+      </span>
+    </a>
+  );
+}
 
 export default async function DashboardPage() {
   const user = await auth();
 
   return (
-    <main className="relative mx-auto w-full max-w-6xl flex-1 overflow-hidden px-4 py-8 sm:px-6">
+    <main className="relative mx-auto w-full max-w-7xl flex-1 overflow-hidden px-4 py-8 sm:px-6 lg:px-8">
+      {/* Subtle background pattern */}
       <svg
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 w-full select-none opacity-[0.07]"
+        className="pointer-events-none absolute inset-x-0 top-0 w-full select-none opacity-[0.06]"
         viewBox="0 0 1440 320"
         preserveAspectRatio="xMidYMid slice"
         style={{
@@ -24,68 +105,63 @@ export default async function DashboardPage() {
       >
         {(() => {
           const bars: React.ReactNode[] = [];
-          const heights = [120, 60, 180, 90, 240, 130, 70, 200, 100, 260, 150, 80, 220, 110, 60, 170, 250, 140, 90, 230, 120, 200, 70, 160, 280, 100, 190, 130, 250, 80, 210, 150, 60, 180, 240, 110, 200, 90, 260, 140, 70, 230, 120, 190, 100, 250, 160, 80, 220, 130, 60, 170, 240, 110, 200, 90, 230, 140, 250, 120, 80, 210, 160, 260, 100, 190, 130, 240, 70, 180, 150, 220, 90, 200, 120, 170, 230, 110, 190, 80, 250, 140, 210, 100, 260, 160, 120, 240, 70, 200, 180, 90, 230, 150, 110, 220, 140, 190, 250, 130];
+          const heights = [
+            120, 60, 180, 90, 240, 130, 70, 200, 100, 260, 150, 80, 220, 110, 60, 170, 250, 140, 90, 230,
+            120, 200, 70, 160, 280, 100, 190, 130, 250, 80, 210, 150, 60, 180, 240, 110, 200, 90, 260, 140,
+            70, 230, 120, 190, 100, 250, 160, 80, 220, 130, 60, 170, 240, 110, 200, 90, 230, 140, 250, 120,
+            80, 210, 160, 260, 100, 190, 130, 240, 70, 180, 150, 220, 90, 200, 120, 170, 230, 110, 190, 80,
+            250, 140, 210, 100, 260, 160, 120, 240, 70, 200, 180, 90, 230, 150, 110, 220, 140, 190, 250, 130,
+          ];
           let x = 0;
           for (const h of heights) {
             const barHeight = (h / 280) * 280;
-            bars.push(
-              <rect key={x} x={x} y={320 - barHeight} width={7} height={barHeight} rx={3.5} />
-            );
+            bars.push(<rect key={x} x={x} y={320 - barHeight} width={7} height={barHeight} rx={3.5} />);
             x += 14;
           }
           return bars;
         })()}
       </svg>
 
-      <div className="relative">
-        <div className="mb-10">
-<h1 className="text-2xl font-bold sm:text-3xl">
-          Welcome back <span className="break-words">{user?.name ?? "Creator"}</span>
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Your voice cloning studio — clone, generate, and export.
-        </p>
-      </div>
-
-      <div className="mb-10 grid gap-4 sm:grid-cols-2">
-        <a
-          href="/clone"
-          className="group glass-card glass-card-hover rounded-2xl p-6"
-        >
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-foreground">
-            <Mic className="h-6 w-6 text-background" />
+      <div className="relative space-y-10">
+        {/* Welcome header */}
+        <section className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Welcome back, <span className="break-words">{user?.name ?? "Creator"}</span>
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
+              Your premium voice cloning studio — clone, generate, visualize, and export with AI.
+            </p>
           </div>
-          <h2 className="text-lg font-semibold">Clone a Voice</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Record or upload a 10s–2min sample to create an instant voice clone.
-          </p>
-          <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-foreground">
-            Start cloning <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </span>
-        </a>
-        <a
-          href="/studio"
-          className="group glass-card glass-card-hover rounded-2xl p-6"
-        >
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-foreground">
-            <SlidersHorizontal className="h-6 w-6 text-background" />
+          <Avatar name={user?.name} />
+        </section>
+
+        {/* Quick actions */}
+        <section>
+          <div className="mb-6 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-lg font-semibold">Quick actions</h2>
+              <p className="text-sm text-muted-foreground">Jump straight into your workflow</p>
+            </div>
           </div>
-          <h2 className="text-lg font-semibold">Open the Studio</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Generate TTS with prosody control, emotion tags, and waveform playback.
-          </p>
-          <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-foreground">
-            Open studio <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </span>
-        </a>
-      </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {QUICK_ACTIONS.map((action) => (
+              <QuickActionCard key={action.href} action={action} />
+            ))}
+          </div>
+        </section>
 
-      <DashboardStats />
+        {/* Statistics */}
+        <section>
+          <h2 className="mb-4 text-lg font-semibold">Your voices</h2>
+          <DashboardStats />
+        </section>
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-2">
-        <ActivityCard />
-        <ReferralCard />
-      </div>
+        {/* Activity & Referral */}
+        <section className="grid gap-6 lg:grid-cols-2">
+          <ActivityCard />
+          <ReferralCard />
+        </section>
       </div>
     </main>
   );
