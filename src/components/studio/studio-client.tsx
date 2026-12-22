@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Loader2, AlertTriangle, Wand2, Radio, Check, History, FileText, Download, Trash2, Play, Pause, SlidersHorizontal, Link2, Save, RefreshCw } from "lucide-react";
+import { useRef, useState, useMemo } from "react";
+import { Loader2, AlertTriangle, Wand2, Radio, Check, History, FileText, Download, Trash2, Play, Pause, SlidersHorizontal, Link2, Save, RefreshCw, ChevronDown, Mic, Sparkles, X, Search, Layers } from "lucide-react";
 import { useStudio } from "@/store/studio";
 import { useVoices } from "@/hooks/use-voices";
 import { useGenerations, type Generation } from "@/hooks/use-generations";
@@ -41,6 +41,88 @@ function parseScript(text: string): { text: string; voiceName: string | null }[]
   return segments;
 }
 
+/* ---------- helpers ---------- */
+
+function groupGenerationsByDate(gens: Generation[]) {
+  const groups: { label: string; items: Generation[] }[] = [];
+  const now = new Date();
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const todayStart = startOfDay(now);
+  const yesterdayStart = todayStart - 86_400_000;
+  const weekStart = todayStart - 7 * 86_400_000;
+
+  const buckets: Record<string, Generation[]> = { Today: [], Yesterday: [], "This week": [], Earlier: [] };
+  for (const g of gens) {
+    const t = new Date(g.createdAt).getTime();
+    if (t >= todayStart) buckets.Today.push(g);
+    else if (t >= yesterdayStart) buckets.Yesterday.push(g);
+    else if (t >= weekStart) buckets["This week"].push(g);
+    else buckets.Earlier.push(g);
+  }
+  for (const [label, items] of Object.entries(buckets)) {
+    if (items.length > 0) groups.push({ label, items });
+  }
+  return groups;
+}
+
+function matchGeneration(g: Generation, q: string) {
+  const query = q.toLowerCase().trim();
+  if (!query) return true;
+  if (g.voiceTitle.toLowerCase().includes(query)) return true;
+  if (stripTags(g.text).toLowerCase().includes(query)) return true;
+  if (g.model.toLowerCase().includes(query)) return true;
+  return false;
+}
+
+/* ---------- collapsible section ---------- */
+
+function Section({
+  icon: Icon,
+  step,
+  title,
+  hint,
+  children,
+  defaultOpen = true,
+  className,
+}: {
+  icon: React.ElementType;
+  step?: string;
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className={cn("glass-card overflow-hidden rounded-2xl", className)}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-muted/30"
+        aria-expanded={open}
+      >
+        {step && (
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-foreground text-[11px] font-bold text-background">
+            {step}
+          </span>
+        )}
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card">
+          <Icon className="h-4 w-4 text-muted-foreground" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{title}</span>
+          {hint && <span className="block truncate text-xs text-muted-foreground">{hint}</span>}
+        </span>
+        <ChevronDown
+          className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
+        />
+      </button>
+      {open && <div className="border-t border-border/60 px-5 py-4">{children}</div>}
+    </section>
+  );
+}
+
 export function StudioClient() {
   const studio = useStudio();
   const { data: voices, isLoading: voicesLoading } = useVoices();
@@ -55,9 +137,22 @@ export function StudioClient() {
   const [merging, setMerging] = useState(false);
   const [presetName, setPresetName] = useState("");
   const [selectedPresetId, setSelectedPresetId] = useState("");
+  const [historyQuery, setHistoryQuery] = useState("");
 
   const sortedVoices = [...(voices ?? [])];
   const selectedVoice = sortedVoices.find((v) => v.id === studio.voiceId);
+
+  const scriptLineCount = useMemo(
+    () => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).length,
+    [text]
+  );
+
+  const filteredHistory = useMemo(() => {
+    const list = generations.data ?? [];
+    return list.filter((g) => matchGeneration(g, historyQuery));
+  }, [generations.data, historyQuery]);
+
+  const groupedHistory = useMemo(() => groupGenerationsByDate(filteredHistory), [filteredHistory]);
 
   function insertEmotion(tag: string) {
     const el = textareaRef.current;
@@ -121,9 +216,7 @@ export function StudioClient() {
     studio.resetGeneration();
     studio.setStatus("generating");
 
-    const payloadText = studio.tagMode
-      ? text
-      : stripTags(text);
+    const payloadText = studio.tagMode ? text : stripTags(text);
 
     const tagCount = (text.match(/\[[^\]]*\]/g) ?? []).length;
     if (tagCount > 3) {
@@ -401,26 +494,40 @@ export function StudioClient() {
   const canGenerate =
     text.trim().length > 0 && Boolean(studio.voiceId) && studio.status !== "generating";
 
+  const generating = studio.status === "generating" || merging;
+
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
-      <div className="mb-8">
-        <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground">
-            <SlidersHorizontal className="h-5 w-5 text-background" />
-          </span>{" "}
-          Generation Studio
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Fine-tune prosody, inject emotion tags, generate 2 variants, and pick your favorite.
-          Runs on the free model.
-        </p>
+      {/* ---------- Header ---------- */}
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="flex items-center gap-3 text-2xl font-bold sm:text-3xl">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground">
+              <SlidersHorizontal className="h-5 w-5 text-background" />
+            </span>
+            Generation Studio
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            Fine-tune prosody, inject emotion tags, generate 2 variants, and pick your favorite.
+            Runs on the free model.
+          </p>
+        </div>
+        {selectedVoice && (
+          <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm">
+            <Mic className="h-4 w-4 text-muted-foreground" />
+            <span className="font-medium">{selectedVoice.title}</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+              {studio.model.includes("free") ? "Free" : "Pro"}
+            </span>
+          </div>
+        )}
       </div>
 
       {!studio.voiceId && sortedVoices.length === 0 && !voicesLoading && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-600/30 bg-amber-500/10 p-4">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
           <p className="text-sm text-amber-700">
-            You don&apos;t have any cloned voices yet.{" "}
+            You don't have any cloned voices yet.{" "}
             <a href="/clone" className="font-medium text-amber-800 underline">
               Clone your first voice
             </a>{" "}
@@ -430,61 +537,60 @@ export function StudioClient() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
-        {/* ---------- LEFT PANEL: Speech Controls ---------- */}
-        <aside className="min-w-0 space-y-5">
-          <section className="glass-card rounded-2xl p-5">
-            <h2 className="mb-4 flex items-center gap-2 font-semibold">
-              <Radio className="h-4 w-4 text-muted-foreground" /> Speech Controls
-            </h2>
-
-            <div className="space-y-2">
-              <Label htmlFor="model">Model</Label>
-              <Select
-                id="model"
-                value={studio.model}
-                onChange={(e) =>
-                  studio.set("model", e.target.value as "s2.1-pro" | "s2.1-pro-free")
-                }
-              >
-                <option value="s2.1-pro-free">s2.1-pro-free (free)</option>
-                <option value="s2.1-pro">s2.1-pro (paid)</option>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                Free model by default — emotions are slightly subtler. Switch to paid or raise
-                Expressiveness above for stronger delivery.
-              </p>
+        {/* ---------- LEFT: Voice & Controls ---------- */}
+        <aside className="min-w-0 space-y-4">
+          <Section
+            icon={Radio}
+            step="1"
+            title="Voice & Model"
+            hint={selectedVoice ? selectedVoice.title : voicesLoading ? "Loading…" : "Pick a voice"}
+          >
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="model">Model</Label>
+                <Select
+                  id="model"
+                  value={studio.model}
+                  onChange={(e) =>
+                    studio.set("model", e.target.value as "s2.1-pro" | "s2.1-pro-free")
+                  }
+                >
+                  <option value="s2.1-pro-free">s2.1-pro-free (free)</option>
+                  <option value="s2.1-pro">s2.1-pro (paid)</option>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Free model by default — emotions are slightly subtler. Switch to paid or raise
+                  Expressiveness below for stronger delivery.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="voice">Voice</Label>
+                <Select
+                  id="voice"
+                  value={studio.voiceId}
+                  onChange={(e) => studio.set("voiceId", e.target.value)}
+                  disabled={voicesLoading || sortedVoices.length === 0}
+                >
+                  <option value="" disabled>
+                    {voicesLoading ? "Loading voices…" : "Select a cloned voice"}
+                  </option>
+                  {sortedVoices.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.title}
+                    </option>
+                  ))}
+                </Select>
+                {selectedVoice && (
+                  <p className="break-all text-xs text-muted-foreground">
+                    reference_id:{" "}
+                    <span className="font-mono">{selectedVoice.fishModelId}</span>
+                  </p>
+                )}
+              </div>
             </div>
-          </section>
+          </Section>
 
-          <section className="glass-card rounded-2xl p-5">
-            <h2 className="mb-4 flex items-center gap-2 font-semibold">
-              <Wand2 className="h-4 w-4 text-muted-foreground" /> Active Voice
-            </h2>
-            <Select
-              value={studio.voiceId}
-              onChange={(e) => studio.set("voiceId", e.target.value)}
-              disabled={voicesLoading || sortedVoices.length === 0}
-            >
-              <option value="" disabled>
-                {voicesLoading ? "Loading voices…" : "Select a cloned voice"}
-              </option>
-              {sortedVoices.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.title}
-                </option>
-              ))}
-            </Select>
-            {selectedVoice && (
-              <p className="mt-2 break-all text-xs text-muted-foreground">
-                reference_id:{" "}
-                <span className="font-mono text-muted-foreground">{selectedVoice.fishModelId}</span>
-              </p>
-            )}
-          </section>
-
-          <section className="glass-card rounded-2xl p-5">
-            <h2 className="mb-4 font-semibold">Audio Controls</h2>
-
+          <Section icon={SlidersHorizontal} step="2" title="Audio Controls" hint="Speed, volume, expressiveness">
             <div className="space-y-5">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -544,9 +650,7 @@ export function StudioClient() {
               <div className="flex items-center justify-between">
                 <div>
                   <Label htmlFor="strong-emotions">Strong emotions</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Converts [happy] → [very happy, cheerful]
-                  </p>
+                  <p className="text-xs text-muted-foreground">[happy] → [very happy, cheerful]</p>
                 </div>
                 <Switch
                   id="strong-emotions"
@@ -579,7 +683,7 @@ export function StudioClient() {
                 />
               </div>
             </div>
-          </section>
+          </Section>
 
           <EmotionTagChips
             tagMode={studio.tagMode}
@@ -589,7 +693,7 @@ export function StudioClient() {
           />
         </aside>
 
-        {/* ---------- RIGHT PANEL: Text Canvas / History ---------- */}
+        {/* ---------- RIGHT: Canvas / History ---------- */}
         <div className="min-w-0 space-y-5">
           <div className="flex gap-1 rounded-xl border border-border bg-muted/60 p-1">
             <button
@@ -612,7 +716,7 @@ export function StudioClient() {
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <History className="h-4 w-4" /> Generation History
+              <History className="h-4 w-4" /> History
               {generations.data && generations.data.length > 0 && (
                 <span
                   className={cn(
@@ -627,284 +731,302 @@ export function StudioClient() {
           </div>
 
           {tab === "canvas" && (
-            <section className="glass-card rounded-2xl p-5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 font-semibold">
-                  <Save className="h-4 w-4 text-muted-foreground" /> Presets
-                </h2>
-                <span className="text-xs text-muted-foreground">
-                  {presets.data?.length ?? 0}/20
-                </span>
-              </div>
-              <div className="flex flex-col gap-2">
-                <div className="flex gap-2">
-                  <Select
-                    value={selectedPresetId}
-                    onChange={(e) => {
-                      const id = e.target.value;
-                      setSelectedPresetId(id);
-                      const p = presets.data?.find((x) => x.id === id);
-                      if (p) applyPreset(p);
-                    }}
-                    disabled={presets.isLoading || presets.data?.length === 0}
-                    className="flex-1"
-                  >
-                    <option value="">
-                      {presets.isLoading
-                        ? "Loading presets…"
-                        : presets.data?.length === 0
-                          ? "No presets yet — save one below"
-                          : "Load a preset…"}
-                    </option>
-                    {presets.data?.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
+            <>
+              {/* Presets row */}
+              <section className="glass-card rounded-2xl p-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 className="flex items-center gap-2 text-sm font-semibold">
+                    <Save className="h-4 w-4 text-muted-foreground" /> Presets
+                  </h2>
+                  <span className="text-xs text-muted-foreground">{presets.data?.length ?? 0}/20</span>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <div className="flex gap-2">
+                    <Select
+                      value={selectedPresetId}
+                      onChange={(e) => {
+                        const id = e.target.value;
+                        setSelectedPresetId(id);
+                        const p = presets.data?.find((x) => x.id === id);
+                        if (p) applyPreset(p);
+                      }}
+                      disabled={presets.isLoading || presets.data?.length === 0}
+                      className="flex-1"
+                    >
+                      <option value="">
+                        {presets.isLoading
+                          ? "Loading presets…"
+                          : presets.data?.length === 0
+                            ? "No presets yet — save one below"
+                            : "Load a preset…"}
                       </option>
-                    ))}
-                  </Select>
-                  {selectedPresetId && (
+                      {presets.data?.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </Select>
+                    {selectedPresetId && (
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => {
+                          const p = presets.data?.find((x) => x.id === selectedPresetId);
+                          if (p) handleDeletePreset(p.id, p.name);
+                        }}
+                        loading={presets.deletePreset.isPending}
+                        disabled={presets.deletePreset.isPending}
+                        title="Delete the selected preset"
+                        aria-label="Delete the selected preset"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      value={presetName}
+                      onChange={(e) => setPresetName(e.target.value)}
+                      placeholder="Preset name…"
+                      maxLength={60}
+                      className="flex-1"
+                    />
                     <Button
                       variant="outline"
-                      size="icon"
-                      onClick={() => {
-                        const p = presets.data?.find((x) => x.id === selectedPresetId);
-                        if (p) handleDeletePreset(p.id, p.name);
-                      }}
-                      loading={presets.deletePreset.isPending}
-                      disabled={presets.deletePreset.isPending}
-                      title="Delete the selected preset"
-                      aria-label="Delete the selected preset"
+                      onClick={savePreset}
+                      loading={presets.savePreset.isPending}
+                      disabled={presets.savePreset.isPending}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Save className="h-4 w-4" /> Save
                     </Button>
-                  )}
+                  </div>
                 </div>
-                {presets.data && presets.data.length > 0 && (
-                  <div className="max-h-40 space-y-1 overflow-y-auto">
-                    {presets.data.map((p) => (
-                      <div
-                        key={p.id}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-1.5"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => applyPreset(p)}
-                          className="min-w-0 flex-1 truncate text-left text-xs font-medium hover:text-foreground"
-                        >
-                          {p.name}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeletePreset(p.id, p.name)}
-                          disabled={presets.deletePreset.isPending}
-                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                          aria-label={`Delete preset ${p.name}`}
-                          title={`Delete preset ${p.name}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ))}
+              </section>
+
+              {/* Text canvas */}
+              <section className="glass-card rounded-2xl p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="flex items-center gap-2 font-semibold">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-foreground text-[11px] font-bold text-background">
+                      3
+                    </span>
+                    Text Canvas
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                      Batch mode
+                      <Switch checked={batchMode} onCheckedChange={setBatchMode} />
+                    </label>
+                    {batchMode && (
+                      <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                        Keep separate files
+                        <Switch checked={keepSeparate} onCheckedChange={setKeepSeparate} />
+                      </label>
+                    )}
+                    <span className="text-xs text-muted-foreground">
+                      {batchMode ? `${scriptLineCount} lines · ` : ""}
+                      {text.length} chars
+                    </span>
+                  </div>
+                </div>
+                <Textarea
+                  ref={textareaRef}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={
+                    batchMode
+                      ? "One line = one audio file. Type each line on its own row…"
+                      : "Type the text you want to speak… Use [whisper], [excited], [laugh], [long pause] for expression."
+                  }
+                  className="min-h-[220px] text-base leading-relaxed"
+                  maxLength={5000}
+                />
+                {batchMode && (
+                  <div className="mt-2 flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                    <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <p>
+                      {keepSeparate ? (
+                        <>
+                          Each line becomes its own generation. Start a line with{" "}
+                          <code className="rounded bg-muted px-1 py-0.5">[voice: Name]</code> to switch
+                          voices in a script.
+                        </>
+                      ) : (
+                        <>
+                          Lines are combined into a single MP3. Start a line with{" "}
+                          <code className="rounded bg-muted px-1 py-0.5">[voice: Name]</code> to switch
+                          voices in a script.
+                        </>
+                      )}
+                    </p>
                   </div>
                 )}
-                <div className="flex gap-2">
-                  <Input
-                    value={presetName}
-                    onChange={(e) => setPresetName(e.target.value)}
-                    placeholder="Preset name…"
-                    maxLength={60}
-                    className="flex-1"
-                  />
+                <div className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+                  <Button
+                    size="lg"
+                    variant="brand"
+                    className="w-full sm:flex-1"
+                    onClick={generate}
+                    disabled={!canGenerate || merging}
+                    loading={generating}
+                  >
+                    {generating ? (
+                      merging
+                        ? "Merging audio…"
+                        : batchMode && batchProgress
+                          ? `Generating line ${batchProgress.done + 1} of ${batchProgress.total}…`
+                          : "Generating 2 variants…"
+                    ) : batchMode ? (
+                      `Generate Batch (${scriptLineCount} lines${keepSeparate ? "" : " → 1 MP3"})`
+                    ) : (
+                      "Generate 2 Variants"
+                    )}
+                  </Button>
                   <Button
                     variant="outline"
-                    onClick={savePreset}
-                    loading={presets.savePreset.isPending}
-                    disabled={presets.savePreset.isPending}
+                    size="lg"
+                    onClick={handleAutoTag}
+                    disabled={!text.trim() || generating}
+                    title="Scan the text and insert emotion + pause tags automatically"
                   >
-                    <Save className="h-4 w-4" /> Save
+                    <Wand2 className="h-4 w-4" /> Auto-Tag
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    disabled={merging}
+                    onClick={() => {
+                      setText("");
+                      textareaRef.current?.focus();
+                      studio.resetGeneration();
+                    }}
+                  >
+                    Clear
                   </Button>
                 </div>
-              </div>
-            </section>
-          )}
+                {studio.status === "error" && studio.error && (
+                  <p className="mt-3 text-sm text-destructive">{studio.error}</p>
+                )}
+              </section>
 
-          {tab === "canvas" && (
-            <section className="glass-card rounded-2xl p-5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="font-semibold">Text Canvas</h2>
-                <div className="flex items-center gap-3">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                    Batch mode
-                    <Switch checked={batchMode} onCheckedChange={setBatchMode} />
-                  </label>
-                  {batchMode && (
-                    <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                      Keep separate files
-                      <Switch checked={keepSeparate} onCheckedChange={setKeepSeparate} />
-                    </label>
-                  )}
-                  <span className="text-xs text-muted-foreground">{text.length} chars</span>
-                </div>
-              </div>
-              <Textarea
-                ref={textareaRef}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={
-                  batchMode
-                    ? "One line = one audio file. Type each line on its own row…"
-                    : "Type the text you want to speak… Use [whisper], [excited], [laugh], [long pause] for expression."
-                }
-                className="min-h-[220px] text-base"
-                maxLength={5000}
-              />
-              {batchMode && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {keepSeparate ? (
-                    <>
-                      Each line becomes its own generation. Start a line with{" "}
-                      <code className="rounded bg-muted px-1 py-0.5">[voice: Name]</code> to switch
-                      voices in a script.
-                    </>
-                  ) : (
-                    <>
-                      Lines are combined into a single MP3. Start a line with{" "}
-                      <code className="rounded bg-muted px-1 py-0.5">[voice: Name]</code> to switch
-                      voices in a script.
-                    </>
-                  )}
-                </p>
-              )}
-              <div className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-                <Button
-                  size="lg"
-                  variant="brand"
-                  className="w-full sm:flex-1"
-                  onClick={generate}
-                  disabled={!canGenerate || merging}
-                  loading={studio.status === "generating" || merging}
-                >
-                  {studio.status === "generating" || merging ? (
-                    merging
-                      ? "Merging audio…"
-                      : batchMode && batchProgress
-                        ? `Generating line ${batchProgress.done + 1} of ${batchProgress.total}…`
-                        : "Generating 2 variants…"
-                  ) : batchMode ? (
-                    `Generate Batch (${text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).length} lines${keepSeparate ? "" : " → 1 MP3"})`
-                  ) : (
-                    "Generate 2 Variants"
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={handleAutoTag}
-                  disabled={!text.trim() || studio.status === "generating" || merging}
-                  title="Scan the text and insert emotion + pause tags automatically"
-                >
-                  <Wand2 className="h-4 w-4" /> Auto-Tag
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  disabled={merging}
-                  onClick={() => {
-                    setText("");
-                    textareaRef.current?.focus();
-                    studio.resetGeneration();
-                  }}
-                >
-                  Clear
-                </Button>
-              </div>
-              {studio.status === "error" && studio.error && (
-                <p className="mt-3 text-sm text-destructive">{studio.error}</p>
-              )}
-            </section>
-          )}
-
-          {tab === "canvas" && (studio.status === "generating" || merging) && (
-            <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-muted/40 text-center">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">
-                {merging
-                  ? "Combining segments into one audio…"
-                  : batchMode && batchProgress
-                    ? `Batch-generating line ${batchProgress.done + 1} of ${batchProgress.total}…`
-                    : "Synthesizing 2 variants on the free model…"}
-              </p>
-            </div>
-          )}
-
-          {tab === "canvas" && studio.variants.length > 0 && (
-            <div className="space-y-4">
-              {studio.variants.map((variant) => {
-                const isPicked = studio.selectedVariant === variant.index;
-                return (
-                  <div key={variant.index}>
-                    <WaveformPlayer
-                      audioUrl={variant.url}
-                      fileName={`klassiq-${selectedVoice?.title?.toLowerCase().replace(/\s+/g, "-") ?? "voice"}-variant-${variant.index + 1}.mp3`}
-                    />
-                    <div className="mt-2 flex items-center justify-center">
-                      <Button
-                        variant={isPicked ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => pickVariant(variant.index)}
-                        disabled={isPicked}
-                      >
-                        <Check className="h-4 w-4" />
-                        {isPicked ? `Variant ${variant.index + 1} — your best` : `Pick variant ${variant.index + 1}`}
-                      </Button>
+              {/* Generation state */}
+              {generating && (
+                <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-muted/40 text-center">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                  {batchMode && batchProgress && !merging && (
+                    <div className="w-full max-w-xs">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-border">
+                        <div
+                          className="h-full rounded-full bg-foreground transition-all"
+                          style={{ width: `${(batchProgress.done / batchProgress.total) * 100}%` }}
+                        />
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {batchProgress.done} of {batchProgress.total} done
+                      </p>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  )}
+                  <p className="text-sm text-muted-foreground">
+                    {merging
+                      ? "Combining segments into one audio…"
+                      : batchMode && batchProgress
+                        ? `Batch-generating line ${batchProgress.done + 1} of ${batchProgress.total}…`
+                        : "Synthesizing 2 variants on the free model…"}
+                  </p>
+                </div>
+              )}
 
-          {tab === "canvas" && !studio.generatedUrl && studio.status !== "generating" && (
-            <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-center">
-              <FileText className="h-8 w-8 text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground">
-                Your 2 generated variants will appear here as waveforms.
-              </p>
-            </div>
+              {/* Variants */}
+              {studio.variants.length > 0 && (
+                <div className="space-y-4">
+                  {studio.variants.map((variant) => {
+                    const isPicked = studio.selectedVariant === variant.index;
+                    return (
+                      <div key={variant.index}>
+                        <WaveformPlayer
+                          audioUrl={variant.url}
+                          fileName={`klassiq-${selectedVoice?.title?.toLowerCase().replace(/\s+/g, "-") ?? "voice"}-variant-${variant.index + 1}.mp3`}
+                        />
+                        <div className="mt-2 flex items-center justify-center">
+                          <Button
+                            variant={isPicked ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => pickVariant(variant.index)}
+                            disabled={isPicked}
+                          >
+                            <Check className="h-4 w-4" />
+                            {isPicked ? `Variant ${variant.index + 1} — your best` : `Pick variant ${variant.index + 1}`}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {!studio.generatedUrl && !generating && (
+                <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-center">
+                  <FileText className="h-8 w-8 text-muted-foreground/40" />
+                  <p className="text-sm text-muted-foreground">
+                    Your 2 generated variants will appear here as waveforms.
+                  </p>
+                </div>
+              )}
+            </>
           )}
 
           {tab === "history" && (
             <section className="glass-card rounded-2xl p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 font-semibold">
                   <History className="h-4 w-4 text-muted-foreground" /> Generation History
                 </h2>
-                {generations.data && generations.data.length > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      if (
-                        confirm(
-                          "Delete ALL generations? This removes your entire history and its audio permanently."
-                        )
-                      ) {
-                        generations.clearHistory.mutate(undefined, {
-                          onSuccess: () => toast("Generation history cleared", "success"),
-                        });
-                      }
-                    }}
-                    disabled={generations.clearHistory.isPending}
-                    className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  >
-                    {generations.clearHistory.isPending ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={historyQuery}
+                      onChange={(e) => setHistoryQuery(e.target.value)}
+                      placeholder="Search text, voice…"
+                      className="h-8 w-44 pl-8 text-xs"
+                    />
+                    {historyQuery && (
+                      <button
+                        onClick={() => setHistoryQuery("")}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        aria-label="Clear search"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
                     )}
-                    Delete all
-                  </Button>
-                )}
+                  </div>
+                  {generations.data && generations.data.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Delete ALL generations? This removes your entire history and its audio permanently."
+                          )
+                        ) {
+                          generations.clearHistory.mutate(undefined, {
+                            onSuccess: () => toast("Generation history cleared", "success"),
+                          });
+                        }
+                      }}
+                      disabled={generations.clearHistory.isPending}
+                      className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      {generations.clearHistory.isPending ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" />
+                      )}
+                      Delete all
+                    </Button>
+                  )}
+                </div>
               </div>
 
               {generations.isLoading && (
@@ -919,7 +1041,7 @@ export function StudioClient() {
               )}
               {!generations.isLoading &&
                 !generations.isError &&
-                generations.data?.length === 0 && (
+                (generations.data?.length ?? 0) === 0 && (
                   <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
                     <History className="h-10 w-10 text-muted-foreground/40" />
                     <p className="text-sm text-muted-foreground">
@@ -928,14 +1050,33 @@ export function StudioClient() {
                     </p>
                   </div>
                 )}
+              {!generations.isLoading &&
+                !generations.isError &&
+                (generations.data?.length ?? 0) > 0 &&
+                filteredHistory.length === 0 && (
+                  <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+                    <Search className="h-8 w-8 text-muted-foreground/40" />
+                    <p className="text-sm text-muted-foreground">
+                      No generations match “{historyQuery}”.
+                    </p>
+                  </div>
+                )}
 
-              {generations.data && generations.data.length > 0 && (
-                <ul className="space-y-3">
-                  {generations.data.map((g) => (
-                    <HistoryItem key={g.id} generation={g} />
-                  ))}
-                </ul>
-              )}
+              {groupedHistory.map((group) => (
+                <div key={group.label} className="mb-6 last:mb-0">
+                  <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {group.label}
+                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">
+                      {group.items.length}
+                    </span>
+                  </h3>
+                  <ul className="space-y-3">
+                    {group.items.map((g) => (
+                      <HistoryItem key={g.id} generation={g} />
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </section>
           )}
         </div>
