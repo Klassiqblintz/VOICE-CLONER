@@ -6,11 +6,11 @@ type Size = "sm" | "default" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
   default: "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm",
-  secondary: "bg-muted text-foreground hover:bg-muted/80",
-  outline: "border border-border bg-card hover:bg-muted text-foreground",
-  ghost: "bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground",
-  destructive: "bg-destructive text-white hover:bg-red-600",
-  accent: "bg-accent text-accent-foreground hover:bg-emerald-500",
+  secondary: "bg-muted text-muted-foreground hover:bg-muted/80",
+  outline: "border border-border bg-card hover:bg-muted text-muted-foreground",
+  ghost: "bg-transparent hover:bg-muted text-muted-foreground hover:text-muted-foreground",
+  destructive: "bg-destructive text-white hover:bg-destructive-hover",
+  accent: "bg-accent text-accent-foreground hover:bg-accent-hover",
   brand: "bg-foreground text-background hover:opacity-90",
 };
 
@@ -21,11 +21,11 @@ const sizes: Record<Size, string> = {
   icon: "h-9 w-9",
 };
 
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
+  disabled?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -50,6 +50,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     </button>
   )
 );
+
 Button.displayName = "Button";
 
-export { Button, variants as buttonVariants };
+export { Button, variants as buttonVariants, type Variant, type Size };

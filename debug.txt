@@ -1,0 +1,5 @@
+api/inworld/realtime/calls:1  Failed to load resource: the server responded with a status of 400 ()
+09xcxmrkzernf.js:1 [Inworld Realtime] Connection error: Error: The SDP offer could not be parsed.
+    at 09xcxmrkzernf.js:1:43218
+    at async F (09xcxmrkzernf.js:1:44548)
+(anonymous) @ 09xcxmrkzernf.js:1
