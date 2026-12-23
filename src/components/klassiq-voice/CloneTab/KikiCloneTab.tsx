@@ -16,7 +16,7 @@ export function KikiCloneTab({ onCloned }: { onCloned?: () => void }) {
         <div className="flex items-start gap-2">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
           <span>
-            Create custom voices with Inworld's AI. <span className="font-medium text-foreground">Instant</span> clones
+            Create custom voices with Inworld&apos;s AI. <span className="font-medium text-foreground">Instant</span> clones
             take seconds, and <span className="font-medium text-foreground">Design</span> builds a voice from text.
           </span>
         </div>

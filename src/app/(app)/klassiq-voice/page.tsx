@@ -9,7 +9,7 @@ export default function KlassiqVoicePage() {
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
       <div className="mb-8">
         <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-600">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600">
             <AudioWaveform className="h-5 w-5 text-white" />
           </span>{" "}
           Klassiq Voice

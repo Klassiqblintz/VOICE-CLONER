@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/store/toast";
-import { Mic2, Sparkles, Play, Pause } from "lucide-react";
+import { Mic2, Sparkles, Play, Pause, Wand2 } from "lucide-react";
 
 interface DesignCandidate {
   voiceId: string;
@@ -177,17 +177,26 @@ export function KikiDesignTab() {
   const selectedIndex = selectedCandidate ? candidates.findIndex((c) => c.voiceId === selectedCandidate) : -1;
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-2xl border border-foreground bg-background p-4 text-sm text-muted-foreground">
-        <div className="flex items-start gap-2">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
-          Describe the voice you want in natural language — age, accent, tone, energy, style.
-          Inworld will generate preview candidates for you to choose from.
+    <div className="space-y-6">
+      {/* Intro card */}
+      <div className="rounded-2xl border border-foreground/20 bg-background/50 p-4 text-sm text-muted-foreground">
+        <div className="flex items-start gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-600/20">
+            <Wand2 className="h-4 w-4 text-violet-400" />
+          </div>
+          <div>
+            <p className="font-medium text-foreground">Create voices from text</p>
+            <p className="mt-0.5">
+              Describe the voice you want in natural language — age, accent, tone, energy, style.
+              Inworld will generate preview candidates for you to choose from.
+            </p>
+          </div>
         </div>
       </div>
 
+      {/* Design form */}
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="design-title">Voice Name</Label>
             <Input
@@ -197,6 +206,7 @@ export function KikiDesignTab() {
               onChange={(e) => setTitle(e.target.value)}
               maxLength={80}
               disabled={designing || polling}
+              className="w-full"
             />
           </div>
 
@@ -221,12 +231,18 @@ export function KikiDesignTab() {
         </Button>
       </form>
 
+      {/* Generated candidates */}
       {jobId && candidates.length > 0 && (
-        <div className="space-y-4">
-          <h3 className="font-medium">Generated Candidates — Preview & Select</h3>
+        <div className="space-y-5">
+          <h3 className="text-sm font-semibold">Generated Candidates — Preview & Select</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {candidates.map((c, index) => (
-              <div key={c.voiceId} className={`glass-card rounded-xl p-4 ${selectedCandidate === c.voiceId ? "ring-2 ring-cyan-500" : ""}`}>
+              <div
+                key={c.voiceId}
+                className={`rounded-xl border border-border bg-background/50 p-4 transition-colors ${
+                  selectedCandidate === c.voiceId ? "ring-2 ring-violet-500" : ""
+                }`}
+              >
                 <div className="flex items-center justify-between mb-3">
                   <span className="font-medium">Candidate {index + 1}</span>
                   <div className="flex gap-1">
@@ -254,8 +270,9 @@ export function KikiDesignTab() {
             ))}
           </div>
 
+          {/* Save selected candidate */}
           {selectedCandidate && !polling && (
-            <div className="glass-card rounded-xl p-4 border-cyan-500/30 bg-cyan-500/5">
+            <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4">
               <div className="space-y-3">
                 <p className="text-sm font-medium">Selected: Candidate {selectedIndex + 1}</p>
                 <div className="space-y-2">
@@ -272,6 +289,14 @@ export function KikiDesignTab() {
                   </Button>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Polling state */}
+          {polling && (
+            <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4 text-center">
+              <p className="text-sm font-medium">Generating candidates…</p>
+              <p className="text-sm text-muted-foreground mt-1">This may take 5-30 seconds. Checking every 5 seconds.</p>
             </div>
           )}
         </div>

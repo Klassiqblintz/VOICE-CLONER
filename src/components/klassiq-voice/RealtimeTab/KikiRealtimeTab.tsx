@@ -53,7 +53,7 @@ export function KikiRealtimeTab() {
       <div className="rounded-2xl border border-foreground bg-background p-4 text-sm text-muted-foreground">
         <div className="flex items-start gap-2">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
-          Build real-time voice agents with Inworld's Realtime API. Combine STT, any LLM, and TTS-2 in a single WebRTC session with sub-second latency. Your mic audio streams live once connected.
+          Build real-time voice agents with Inworld&apos;s Realtime API. Combine STT, any LLM, and TTS-2 in a single WebRTC session with sub-second latency. Your mic audio streams live once connected.
         </div>
       </div>
 
@@ -97,7 +97,7 @@ export function KikiRealtimeTab() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="rt-tts-model">TTS Model</Label>
-                  <Select id="rt-tts-model" value={ttsModel} onChange={(e) => setTtsModel(e.target.value as any)} disabled={isConnected || isConnecting}>
+                  <Select id="rt-tts-model" value={ttsModel} onChange={(e) => setTtsModel(e.target.value as typeof ttsModel)} disabled={isConnected || isConnecting}>
                     {INWORLD_MODELS.map((m) => (
                       <option key={m.id} value={m.id}>{m.name}</option>
                     ))}
@@ -105,7 +105,7 @@ export function KikiRealtimeTab() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="rt-delivery">Delivery Mode</Label>
-                  <Select id="rt-delivery" value={deliveryMode} onChange={(e) => setDeliveryMode(e.target.value as any)} disabled={isConnected || isConnecting}>
+                  <Select id="rt-delivery" value={deliveryMode} onChange={(e) => setDeliveryMode(e.target.value as typeof deliveryMode)} disabled={isConnected || isConnecting}>
                     <option value="STABLE">Stable</option>
                     <option value="BALANCED">Balanced</option>
                     <option value="EXPRESSIVE">Expressive</option>
@@ -141,7 +141,7 @@ export function KikiRealtimeTab() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="rt-turn">Turn Detection</Label>
-                  <Select id="rt-turn" value={turnDetection} onChange={(e) => setTurnDetection(e.target.value as any)} disabled={isConnected || isConnecting}>
+                  <Select id="rt-turn" value={turnDetection} onChange={(e) => setTurnDetection(e.target.value as typeof turnDetection)} disabled={isConnected || isConnecting}>
                     <option value="low">Low (patient)</option>
                     <option value="medium">Medium</option>
                     <option value="high">High (eager)</option>
