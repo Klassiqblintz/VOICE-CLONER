@@ -252,6 +252,7 @@ export function VisualizerPage() {
       const s = settingsRef.current;
       const a = analyserRef.current;
       const b = bufferRef.current;
+
       if (a && b && playingRef.current) {
         if (a.fftSize !== s.fftSize) a.fftSize = s.fftSize;
         a.smoothingTimeConstant = s.smoothing;
@@ -437,6 +438,7 @@ export function VisualizerPage() {
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+      {/* ==== Section 1: Introduction ==== */}
       <div className="mb-8">
         <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground">
@@ -450,8 +452,12 @@ export function VisualizerPage() {
         </p>
       </div>
 
+      {/* ==== Sections 2-5: Main grid ==== */}
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+
+        {/* Left column: Audio Source ==== */}
         <aside className="min-w-0 space-y-5">
+          {/* Section 2: Audio Source */}
           <section className="glass-card rounded-2xl p-5">
             <h2 className="mb-4 flex items-center gap-2 font-semibold">
               <FileAudio className="h-4 w-4 text-muted-foreground" /> Audio Source
@@ -497,179 +503,12 @@ export function VisualizerPage() {
               </p>
             )}
           </section>
-
-          <section className="glass-card rounded-2xl p-5">
-            <h2 className="mb-4 font-semibold">Style</h2>
-            <div className="grid grid-cols-5 gap-1.5">
-              {STYLE_OPTIONS.map((s) => {
-                const Icon = STYLE_ICONS[s.id];
-                const active = settings.style === s.id;
-                return (
-                  <button
-                    key={s.id}
-                    onClick={() => set("style", s.id)}
-                    className={cn(
-                      "flex flex-col items-center gap-1 rounded-xl border py-2.5 text-[10px] font-medium transition-colors",
-                      active
-                        ? "border-transparent bg-foreground text-background"
-                        : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 space-y-2">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">Color</p>
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                  Custom
-                  <input
-                    type="color"
-                    value={settings.color}
-                    onChange={(e) => set("color", e.target.value)}
-                    className="h-7 w-9 cursor-pointer rounded-md border border-border bg-card"
-                  />
-                </label>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {COLOR_PRESETS.map((c) => (
-                  <button
-                    key={c.value}
-                    onClick={() => set("color", c.value)}
-                    title={c.name}
-                    className={cn(
-                      "h-7 w-7 rounded-full transition-transform hover:scale-110",
-                      settings.color.toLowerCase() === c.value
-                        ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                        : ""
-                    )}
-                    style={{ backgroundColor: c.value }}
-                    aria-label={`Color ${c.name}`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-5 space-y-2">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">Background</p>
-                {bgChoice === "custom" && (
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                    Custom
-                    <input
-                      type="color"
-                      value={customBg}
-                      onChange={(e) => setCustomBg(e.target.value)}
-                      className="h-7 w-9 cursor-pointer rounded-md border border-border bg-card"
-                    />
-                  </label>
-                )}
-              </div>
-              <div className="flex gap-1 rounded-xl border border-border bg-muted/60 p-1">
-                {BG_OPTIONS.map((b) => (
-                  <button
-                    key={b.id}
-                    onClick={() => setBgChoice(b.id)}
-                    className={cn(
-                      "flex-1 rounded-lg px-1 py-1.5 text-[11px] font-medium transition-colors",
-                      bgChoice === b.id
-                        ? "bg-foreground text-background"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {b.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-5 space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">Bar width</p>
-                  <span className="text-xs text-muted-foreground">{settings.barWidth}px</span>
-                </div>
-                <Slider
-                  min={1}
-                  max={16}
-                  step={1}
-                  value={settings.barWidth}
-                  onValueChange={(v) => set("barWidth", v)}
-                />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">Bar gap</p>
-                  <span className="text-xs text-muted-foreground">{settings.barGap}px</span>
-                </div>
-                <Slider
-                  min={0}
-                  max={12}
-                  step={1}
-                  value={settings.barGap}
-                  onValueChange={(v) => set("barGap", v)}
-                />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">Sensitivity</p>
-                  <span className="text-xs text-muted-foreground">{settings.sensitivity.toFixed(2)}x</span>
-                </div>
-                <Slider
-                  min={0.5}
-                  max={3}
-                  step={0.05}
-                  value={settings.sensitivity}
-                  onValueChange={(v) => set("sensitivity", v)}
-                />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">Smoothing</p>
-                  <span className="text-xs text-muted-foreground">{settings.smoothing.toFixed(2)}</span>
-                </div>
-                <Slider
-                  min={0}
-                  max={0.9}
-                  step={0.05}
-                  value={settings.smoothing}
-                  onValueChange={(v) => set("smoothing", v)}
-                />
-              </div>
-              {settings.style === "radial" && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium">Radial length</p>
-                    <span className="text-xs text-muted-foreground">{settings.radialLength.toFixed(2)}x</span>
-                  </div>
-                  <Slider
-                    min={0.5}
-                    max={2}
-                    step={0.05}
-                    value={settings.radialLength}
-                    onValueChange={(v) => set("radialLength", v)}
-                  />
-                </div>
-              )}
-              <div className="space-y-2">
-                <p className="text-sm font-medium">FFT detail</p>
-                <Select value={settings.fftSize} onChange={(e) => set("fftSize", Number(e.target.value))}>
-                  {FFT_OPTIONS.map((f) => (
-                    <option key={f} value={f}>
-                      {f} bins
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-          </section>
         </aside>
 
+        {/* Right column ==== */}
         <div className="min-w-0 space-y-5">
+
+          {/* Section 3: Visualization Workspace ==== */}
           <section className="glass-card rounded-2xl p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-semibold">
@@ -730,6 +569,188 @@ export function VisualizerPage() {
             </div>
           </section>
 
+          {/* Section 4: Customization Controls ==== */}
+          <section className="glass-card rounded-2xl p-5 space-y-5">
+            <h2 className="mb-4 flex items-center gap-2 font-semibold">
+              <FileAudio className="h-4 w-4 text-muted-foreground" /> Style
+            </h2>
+
+            <div className="space-y-2">
+              {STYLE_OPTIONS.map((s) => {
+                const Icon = STYLE_ICONS[s.id];
+                const active = settings.style === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => set("style", s.id)}
+                    className={cn(
+                      "flex flex-col items-center gap-1 rounded-xl border py-2.5 text-[10px] font-medium transition-colors",
+                      active
+                        ? "border-transparent bg-foreground text-background"
+                        : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium">Color</p>
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                  Custom
+                  <input
+                    type="color"
+                    value={settings.color}
+                    onChange={(e) => set("color", e.target.value)}
+                    className="h-7 w-9 cursor-pointer rounded-md border border-border bg-card"
+                  />
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {COLOR_PRESETS.map((c) => (
+                  <button
+                    key={c.value}
+                    onClick={() => set("color", c.value)}
+                    title={c.name}
+                    className={cn(
+                      "h-7 w-7 rounded-full transition-transform hover:scale-110",
+                      settings.color.toLowerCase() === c.value
+                        ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                        : ""
+                    )}
+                    style={{ backgroundColor: c.value }}
+                    aria-label={`Color ${c.name}`}
+                  >
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-2">
+              <p className="text-sm font-medium">Background</p>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <label>
+                  <input
+                    type="radio"
+                    value="transparent"
+                    checked={bgChoice === "transparent"}
+                    onChange={() => setBgChoice("transparent")}
+                    className="w-4 h-4 rounded border border-border bg-card cursor-pointer"
+                  />
+                  Transparent
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    value="dark"
+                    checked={bgChoice === "dark"}
+                    onChange={() => setBgChoice("dark")}
+                    className="w-4 h-4 rounded border border-border bg-card cursor-pointer"
+                  />
+                  Dark
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    value="light"
+                    checked={bgChoice === "light"}
+                    onChange={() => setBgChoice("light")}
+                    className="w-4 h-4 rounded border border-border bg-card cursor-pointer"
+                  />
+                  Light
+                </label>
+              </div>
+              {bgChoice === "custom" && (
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                  Custom
+                  <input
+                    type="color"
+                    value={customBg}
+                    onChange={(e) => setCustomBg(e.target.value)}
+                    className="h-7 w-9 cursor-pointer rounded-md border border-bg bg-card"
+                  />
+                </label>
+              )}
+            </div>
+
+            <div className="mt-5 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium">Bar width</p>
+                <span className="text-xs text-muted-foreground">{settings.barWidth}px</span>
+              </div>
+              <Slider
+                min={1}
+                max={16}
+                step={1}
+                value={settings.barWidth}
+                onValueChange={(v) => set("barWidth", v)}
+              />
+              <div className="flex items-center justify-between mt-2">
+                <p className="text-sm font-medium">Bar gap</p>
+                <span className="text-xs text-muted-foreground">{settings.barGap}px</span>
+              </div>
+              <Slider
+                min={0}
+                max={12}
+                step={1}
+                value={settings.barGap}
+                onValueChange={(v) => set("barGap", v)}
+              />
+              <div className="flex items-center justify-between mt-2">
+                <p className="text-sm font-medium">Sensitivity</p>
+                <span className="text-xs text-muted-foreground">{settings.sensitivity.toFixed(2)}x</span>
+              </div>
+              <Slider
+                min={0.5}
+                max={3}
+                step={0.05}
+                value={settings.sensitivity}
+                onValueChange={(v) => set("sensitivity", v)}
+              />
+              <div className="flex items-center justify-between mt-2">
+                <p className="text-sm font-medium">Smoothing</p>
+                <span className="text-xs text-muted-foreground">{settings.smoothing.toFixed(2)}</span>
+              </div>
+              <Slider
+                min={0}
+                max={0.9}
+                step={0.05}
+                value={settings.smoothing}
+                onValueChange={(v) => set("smoothing", v)}
+              />
+              {settings.style === "radial" && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium">Radial length</p>
+                    <span className="text-xs text-muted-foreground">{settings.radialLength.toFixed(2)}x</span>
+                  </div>
+                  <Slider
+                    min={0.5}
+                    max={2}
+                    step={0.05}
+                    value={settings.radialLength}
+                    onValueChange={(v) => set("radialLength", v)}
+                  />
+                </div>
+              )}
+              <div className="space-y-2">
+                <p className="text-sm font-medium">FFT detail</p>
+                <Select value={settings.fftSize} onChange={(e) => set("fftSize", Number(e.target.value))}>
+                  {FFT_OPTIONS.map((f) => (
+                    <option key={f} value={f}>
+                      {f} bins
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 5: Export/Download ==== */}
           <section className="glass-card rounded-2xl p-5">
             <h2 className="mb-4 flex items-center gap-2 font-semibold">
               <Video className="h-4 w-4 text-muted-foreground" /> Export Video
@@ -744,9 +765,7 @@ export function VisualizerPage() {
                     onClick={() => setResolution(r)}
                     className={cn(
                       "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                      resolution === r
-                        ? "bg-foreground text-background"
-                        : "text-muted-foreground hover:text-foreground"
+                      resolution === r ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {r === "720" ? "720p" : "1080p"}
@@ -765,7 +784,8 @@ export function VisualizerPage() {
             >
               {exporting
                 ? `Rendering ${resolution}p…`
-                : `Export full track as ${activeFormat?.ext.toUpperCase() ?? "video"}`}
+                : `Export full track as ${activeFormat?.ext.toUpperCase() ?? "video"}`
+              }
             </Button>
 
             {exporting && (
@@ -777,8 +797,7 @@ export function VisualizerPage() {
                   />
                 </div>
                 <p className="text-center text-xs text-muted-foreground">
-                  {Math.round(exportProgress * 100)}% — keep this tab open
-                </p>
+                  {Math.round(exportProgress * 100)}% — keep this tab open</p>
               </div>
             )}
 
