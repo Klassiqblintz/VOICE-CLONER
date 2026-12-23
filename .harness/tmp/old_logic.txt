@@ -1,0 +1,76 @@
+  const [items, setItems] = useState<QueueItem[]>([]);
+  const [config, setConfig] = useState<CompressConfig>(DEFAULT_CONFIG);
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0);
+  const [dragging, setDragging] = useState(false);
+
+  const addFiles = useCallback((fileList: FileList | File[] | null) => {
+    if (!fileList) return;
+    const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+    if (files.length === 0) {
+      toast("Only image files are supported", "error");
+      return;
+    }
+    setItems((prev) => [
+      ...prev,
+      ...files.map((file) => ({
+        id: ++idCounter,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        status: "queued" as const,
+        progress: 0,
+      })),
+    ]);
+  }, []);
+
+  const removeItem = useCallback((id: number) => {
+    setItems((prev) => {
+      const item = prev.find((i) => i.id === id);
+      if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      return prev.filter((i) => i.id !== id);
+    });
+  }, []);
+
+  const clearAll = useCallback(() => {
+    setItems((prev) => {
+      prev.forEach((i) => i.previewUrl && URL.revokeObjectURL(i.previewUrl));
+      return [];
+    });
+  }, []);
+
+  const updateItem = useCallback((id: number, patch: Partial<QueueItem>) => {
+    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  }, []);
+
+  const compressAll = useCallback(async () => {
+    const queue = items.filter((i) => i.status === "queued" || i.status === "error");
+    if (queue.length === 0) {
+      toast("Add some images first", "info");
+      return;
+    }
+    setBusy(true);
+    try {
+      for (const item of queue) {
+        updateItem(item.id, { status: "compressing", progress: 0, error: undefined });
+        try {
+          const result = await compressFile(item.file, config, (p) =>
+            updateItem(item.id, { progress: Math.round(p) })
+          );
+          updateItem(item.id, { status: "done", progress: 100, result });
+        } catch (err) {
+          updateItem(item.id, {
+            status: "error",
+            error: err instanceof Error ? err.message : "Compression failed",
+          });
+        }
+      }
+      const doneCount = queue.filter((i) => i.status !== "error").length;
+      toast(`Compressed ${doneCount} image${doneCount === 1 ? "" : "s"}`, "success");
+    } finally {
+      setBusy(false);
+    }
+  }, [items, config, updateItem]);
+
+  const doneItems = items.filter((i) => i.status === "done" && i.result);
+  const pendingCount = items.filter((i) => i.status !== "done").length;
