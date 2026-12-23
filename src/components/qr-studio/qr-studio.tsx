@@ -6,8 +6,12 @@ import {
   FileDown,
   FileImage,
   FileText,
+  Image as ImageIcon,
+  Palette,
   QrCode,
-  X,
+  Ruler,
+  ShieldCheck,
+  Type,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +20,6 @@ import { Select } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/store/toast";
-import { cn } from "@/lib/utils";
 import { FileUpload } from "@/components/file-upload";
 import {
   ECC_OPTIONS,
@@ -31,6 +34,7 @@ import {
   type EccLevel,
   type QrStyle,
 } from "@/lib/qr-studio-engine";
+import "./qr-studio.css";
 
 const DEFAULT_VALUE = "https://klassiq-klones.vercel.app";
 
@@ -122,168 +126,218 @@ export function QrStudio() {
     [svg, value]
   );
 
+  const exportButtons: Array<{
+    kind: "png" | "jpeg" | "svg" | "pdf";
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    variant?: "default" | "secondary";
+  }> = [
+    { kind: "png", label: "PNG", icon: FileImage },
+    { kind: "jpeg", label: "JPEG", icon: Download, variant: "secondary" },
+    { kind: "svg", label: "SVG", icon: FileText, variant: "secondary" },
+    { kind: "pdf", label: "PDF (A4)", icon: FileDown, variant: "secondary" },
+  ];
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
-      <div className="glass-card rounded-2xl p-5 space-y-5">
-        <div className="space-y-2">
-          <Label htmlFor="qr-value">Text or URL</Label>
-          <Input
-            id="qr-value"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="https://example.com or any text"
-          />
-          <p className="text-xs text-muted-foreground">
-            {value.trim()
-              ? (() => {
-                  try {
-                    const info = getQrInfo(value.trim(), ecc);
-                    return `${info.bytes} bytes — QR v${info.version} (${info.size}×${info.size} modules)`;
-                  } catch {
-                    return `${new TextEncoder().encode(value.trim()).length} bytes`;
-                  }
-                })()
-              : "Type something to generate"}
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="qr-ecc">Error correction</Label>
-          <Select id="qr-ecc" value={ecc} onChange={(e) => setEcc(e.target.value as EccLevel)}>
-            {ECC_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.value} — {o.label} ({o.hint})
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label>Size</Label>
-            <span className="text-xs text-muted-foreground tabular-nums">{size}px</span>
-          </div>
-          <Slider min={128} max={1024} step={32} value={size} onValueChange={setSize} />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label>Quiet zone</Label>
-            <span className="text-xs text-muted-foreground tabular-nums">{margin}px</span>
-          </div>
-          <Slider min={0} max={64} step={4} value={margin} onValueChange={setMargin} />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>Foreground</Label>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={fg}
-                onChange={(e) => setFg(e.target.value)}
-                className="h-9 w-12 cursor-pointer rounded-lg border border-border bg-card p-1"
-                aria-label="Foreground color"
-              />
-              <span className="font-mono text-xs text-muted-foreground">{fg}</span>
+    <div className="qr-studio-root">
+      <div className="qr-studio-layout">
+        {/* Controls column */}
+        <div className="qr-studio-panel space-y-4">
+          {/* Content section */}
+          <div className="qr-studio-section">
+            <div className="qr-studio-section-header">
+              <Type className="h-3.5 w-3.5" />
+              Content
             </div>
-          </div>
-          <div className="space-y-2">
-            <Label>Background</Label>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={bg}
-                onChange={(e) => setBg(e.target.value)}
-                className="h-9 w-12 cursor-pointer rounded-lg border border-border bg-card p-1"
-                aria-label="Background color"
-              />
-              <span className="font-mono text-xs text-muted-foreground">{bg}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <Label>Rounded modules</Label>
-          <Switch checked={rounded} onCheckedChange={setRounded} />
-        </div>
-
-        <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3">
-          <Label>Logo overlay</Label>
-          <FileUpload
-            accept="image/*"
-            capture={false}
-            onFiles={handleLogoUpload}
-            maxSize={2 * 1024 * 1024}
-            maxFiles={1}
-            showPreview={false}
-            label="Upload logo"
-            description="Max 2MB. PNG, JPG, WebP supported."
-            onClear={() => setLogoDataUrl(null)}
-          />
-          {logoDataUrl && (
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Logo padding</span>
-                <span className="text-xs text-muted-foreground tabular-nums">{logoPadding}px</span>
+            <div className="qr-studio-section-body">
+              <div className="qr-studio-control-group">
+                <Label htmlFor="qr-value" className="qr-studio-control-label">
+                  Text or URL
+                </Label>
+                <Input
+                  id="qr-value"
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                  placeholder="https://example.com or any text"
+                />
+                <p className="qr-studio-info-text mt-2">
+                  {value.trim()
+                    ? (() => {
+                        try {
+                          const info = getQrInfo(value.trim(), ecc);
+                          return `${info.bytes} bytes — QR v${info.version} (${info.size}×${info.size} modules)`;
+                        } catch {
+                          return `${new TextEncoder().encode(value.trim()).length} bytes`;
+                        }
+                      })()
+                    : "Type something to generate"}
+                </p>
               </div>
-              <Slider min={0} max={16} step={1} value={logoPadding} onValueChange={setLogoPadding} />
-              <p className="text-xs text-muted-foreground">
-                Use Medium error correction for best scanning with a logo.
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
 
-      <div className="flex flex-col items-center gap-6">
-        <div
-          className={cn(
-            "glass-card flex min-h-[320px] w-full max-w-xl items-center justify-center rounded-2xl p-6"
-          )}
-        >
+              <div className="qr-studio-control-group">
+                <Label htmlFor="qr-ecc" className="qr-studio-control-label">
+                  <span className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-secondary" />
+                    Error correction
+                  </span>
+                </Label>
+                <Select id="qr-ecc" value={ecc} onChange={(e) => setEcc(e.target.value as EccLevel)}>
+                  {ECC_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.value} — {o.label} ({o.hint})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+          </div>
+
+          {/* Dimensions section */}
+          <div className="qr-studio-section">
+            <div className="qr-studio-section-header">
+              <Ruler className="h-3.5 w-3.5" />
+              Dimensions
+            </div>
+            <div className="qr-studio-section-body">
+              <div className="qr-studio-control-group">
+                <div className="qr-studio-control-label">
+                  <Label>Size</Label>
+                  <span className="qr-studio-value-text">{size}px</span>
+                </div>
+                <Slider min={128} max={1024} step={32} value={size} onValueChange={setSize} />
+              </div>
+              <div className="qr-studio-control-group">
+                <div className="qr-studio-control-label">
+                  <Label>Quiet zone</Label>
+                  <span className="qr-studio-value-text">{margin}px</span>
+                </div>
+                <Slider min={0} max={64} step={4} value={margin} onValueChange={setMargin} />
+              </div>
+              <div className="flex items-center justify-between">
+                <Label>Rounded modules</Label>
+                <Switch checked={rounded} onCheckedChange={setRounded} />
+              </div>
+            </div>
+          </div>
+
+          {/* Colors section */}
+          <div className="qr-studio-section">
+            <div className="qr-studio-section-header">
+              <Palette className="h-3.5 w-3.5" />
+              Colors
+            </div>
+            <div className="qr-studio-section-body">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="qr-studio-control-label">Foreground</Label>
+                  <div className="flex items-center gap-2">
+                    <div className="qr-studio-swatch" style={{ background: fg }}>
+                      <input
+                        type="color"
+                        value={fg}
+                        onChange={(e) => setFg(e.target.value)}
+                        aria-label="Foreground color"
+                      />
+                    </div>
+                    <span className="qr-studio-hex">{fg}</span>
+                  </div>
+                </div>
+                <div>
+                  <Label className="qr-studio-control-label">Background</Label>
+                  <div className="flex items-center gap-2">
+                    <div className="qr-studio-swatch" style={{ background: bg }}>
+                      <input
+                        type="color"
+                        value={bg}
+                        onChange={(e) => setBg(e.target.value)}
+                        aria-label="Background color"
+                      />
+                    </div>
+                    <span className="qr-studio-hex">{bg}</span>
+                  </div>
+                  <p className="qr-studio-info-text mt-2">Use lighter backgrounds for better scanning.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Logo section */}
+          <div className="qr-studio-section">
+            <div className="qr-studio-section-header">
+              <ImageIcon className="h-3.5 w-3.5" />
+              Logo overlay
+            </div>
+            <div className="qr-studio-section-body">
+              <FileUpload
+                accept="image/*"
+                capture={false}
+                onFiles={handleLogoUpload}
+                maxSize={2 * 1024 * 1024}
+                maxFiles={1}
+                showPreview={false}
+                label="Upload logo"
+                description="Max 2MB. PNG, JPG, WebP supported."
+                onClear={() => setLogoDataUrl(null)}
+              />
+              {logoDataUrl && (
+                <div className="qr-studio-control-group mt-3">
+                  <div className="qr-studio-control-label">
+                    <span className="qr-studio-info-text">Logo padding</span>
+                    <span className="qr-studio-value-text">{logoPadding}px</span>
+                  </div>
+                  <Slider min={0} max={16} step={1} value={logoPadding} onValueChange={setLogoPadding} />
+                  <p className="qr-studio-info-text mt-2">
+                    Use Medium error correction for best scanning with a logo.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Preview column */}
+        <div className="qr-studio-preview-panel">
           {svg ? (
             <div
               ref={previewRef}
-              className="qr-preview"
-              style={{ width: "100%", maxWidth: Math.min(size, 420), aspectRatio: "1 / 1" }}
+              className="qr-preview qr-studio-preview-surface"
+              style={{ maxWidth: Math.min(size, 420) }}
             />
           ) : (
-            <div className="flex flex-col items-center gap-2 text-muted-foreground">
+            <div className="qr-studio-preview-surface qr-studio-preview-empty">
               <QrCode className="h-10 w-10" />
               <p className="text-sm">{error ?? "Enter text to generate a QR code"}</p>
             </div>
           )}
-        </div>
 
-        {error && (
-          <p className="max-w-xl rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-center text-sm text-destructive">
-            {error}
-          </p>
-        )}
+          {error && <p className="qr-studio-error-banner">{error}</p>}
 
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <Button type="button" onClick={() => runExport("png")} loading={busy === "png"} disabled={!svg}>
-            <FileImage className="h-4 w-4" />
-            PNG
-          </Button>
-          <Button type="button" variant="secondary" onClick={() => runExport("jpeg")} loading={busy === "jpeg"} disabled={!svg}>
-            <Download className="h-4 w-4" />
-            JPEG
-          </Button>
-          <Button type="button" variant="secondary" onClick={() => runExport("svg")} loading={busy === "svg"} disabled={!svg}>
-            <FileText className="h-4 w-4" />
-            SVG
-          </Button>
-          <Button type="button" variant="secondary" onClick={() => runExport("pdf")} loading={busy === "pdf"} disabled={!svg}>
-            <FileDown className="h-4 w-4" />
-            PDF (A4)
-          </Button>
+          <div className="qr-studio-export-row">
+            {exportButtons.map(({ kind, label, icon: Icon, variant }) => (
+              <Button
+                key={kind}
+                type="button"
+                variant={variant}
+                onClick={() => runExport(kind)}
+                loading={busy === kind}
+                disabled={!svg}
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+              </Button>
+            ))}
+          </div>
+
+          <div className="qr-studio-badge">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            100% client-side — nothing uploaded
+          </div>
         </div>
-        <p className="text-center text-xs text-muted-foreground">
-          Everything runs in your browser — nothing is uploaded. PNG/JPEG export at 4× resolution.
-        </p>
       </div>
+
+      <p className="qr-studio-disclaimer">
+        Everything runs in your browser — nothing is uploaded. PNG/JPEG export at 4× resolution.
+      </p>
     </div>
   );
 }
