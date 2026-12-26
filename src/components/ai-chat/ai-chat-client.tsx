@@ -64,7 +64,7 @@ export function AIChatClient() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+    <main className="ai-chat mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
       <div className="mb-6">
         <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground">
@@ -78,7 +78,7 @@ export function AIChatClient() {
       </div>
 
       <div className="glass-card rounded-2xl flex flex-col h-[calc(100vh-220px)] min-h-[400px]">
-        <div className="border-b border-border px-4 py-3 flex items-center justify-between">
+        <div className="ai-chat-header border-b border-border px-4 py-3 flex items-center justify-between">
           <Select value={model} onChange={(e) => setModel(e.target.value)} className="w-44">
             <option value="llama-3.3-70b-versatile">Llama 3.3 70B (smarter)</option>
             <option value="llama-3.1-8b-instant">Llama 3.1 8B (fast)</option>
@@ -119,8 +119,8 @@ export function AIChatClient() {
               <div
                 className={`max-w-[75%] px-4 py-2 rounded-2xl ${
                   msg.role === "user"
-                    ? "bg-foreground text-background rounded-tr-none"
-                    : "bg-muted rounded-tl-none"
+                    ? "ai-chat-message-user rounded-tr-none"
+                    : "ai-chat-message-assistant rounded-tl-none"
                 }`}
               >
                 <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
@@ -151,7 +151,7 @@ export function AIChatClient() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Type a message…"
               disabled={sending}
-              className="flex-1 rounded-xl border border-border bg-card px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="ai-chat-input flex-1 rounded-xl border px-4 py-2.5 text-sm focus:outline-none"
             />
             <Button type="submit" disabled={sending || !input.trim()} size="lg">
               <Send className="h-5 w-5" />
