@@ -18,6 +18,7 @@ import { Select } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "@/store/toast";
 import { cn } from "@/lib/utils";
+import "./media-converter.css";
 import {
   OPERATIONS,
   OUTPUT_FORMATS,
@@ -134,16 +135,13 @@ export function MediaConverter() {
   const formats = formatsForOp;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,400px)_1fr]">
-      <div className="glass-card rounded-2xl p-5 space-y-5">
+    <div className="mc-root grid gap-6 lg:grid-cols-[minmax(0,400px)_1fr]">
+      <div className="mc-input-panel space-y-5">
         <div className="space-y-4">
-          <h3 className="text-lg font-semibold text-foreground">Input</h3>
+          <h3 className="mc-section-title">Input</h3>
 
           <div
-            className={cn(
-              "flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-8 text-center transition-colors",
-              dragging && "border-accent bg-accent/5"
-            )}
+            className={cn("mc-dropzone", dragging && "dragging")}
             onDragOver={(e) => {
               e.preventDefault();
               setDragging(true);
@@ -283,15 +281,12 @@ export function MediaConverter() {
                 <span>Progress</span>
                 <span>{progress}%</span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-accent transition-all duration-200"
-                  style={{ width: `${progress}%` }}
-                />
+              <div className="mc-progress-bar">
+                <div className="mc-progress-fill" style={{ width: `${progress}%` }} />
               </div>
               <details className="text-xs text-muted-foreground">
                 <summary>FFmpeg log (last 20 lines)</summary>
-                <pre className="mt-1 max-h-40 overflow-y-auto font-mono whitespace-pre-wrap">
+                <pre className="mc-log mt-1 max-h-40 overflow-y-auto font-mono whitespace-pre-wrap">
                   {logs.join("\n") || "Waiting…"}
                 </pre>
               </details>
@@ -303,8 +298,8 @@ export function MediaConverter() {
       <div className="space-y-4">
         {resultUrl ? (
           <>
-            <div className="glass-card rounded-2xl p-4">
-              <h3 className="mb-3 text-lg font-semibold text-foreground">Result</h3>
+            <div className="mc-preview-card">
+              <h3 className="mb-3 mc-section-title">Result</h3>
               {outputFormat === "gif" ? (
                 <img
                   src={resultUrl}
@@ -339,8 +334,8 @@ export function MediaConverter() {
           </>
         ) : file ? (
           <div className="space-y-4">
-            <div className="glass-card rounded-2xl p-4">
-              <h3 className="mb-3 text-lg font-semibold text-foreground">Preview</h3>
+            <div className="mc-preview-card">
+              <h3 className="mb-3 mc-section-title">Preview</h3>
               <div className="relative aspect-video max-w-full">
                 <video
                   ref={videoRef}
@@ -362,9 +357,9 @@ export function MediaConverter() {
             </p>
           </div>
         ) : (
-          <div className="glass-card flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
-            <FileVideo className="h-10 w-10 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">
+          <div className="mc-empty">
+            <FileVideo className="mc-empty-icon" />
+            <p className="mc-empty-text">
               Add a video or audio file. Trim, convert, extract audio, or make GIFs — all locally with FFmpeg.wasm.
             </p>
           </div>
