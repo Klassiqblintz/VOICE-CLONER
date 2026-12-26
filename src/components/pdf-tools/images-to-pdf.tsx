@@ -1,5 +1,7 @@
 "use client";
 
+import "./pdf-tools.css";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -96,8 +98,8 @@ export function ImagesToPdf() {
     <div className="space-y-5">
       <div
         className={cn(
-          "flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-          dragging ? "border-accent bg-accent/5" : "border-border bg-muted/40"
+          "pdf-tools-dropzone",
+          dragging && "dragging"
         )}
         onDragOver={(e) => {
           e.preventDefault();
@@ -182,11 +184,11 @@ export function ImagesToPdf() {
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div className="pdf-tools-image-grid">
             {items.map((item, idx) => (
-              <div key={item.id} className="glass-card overflow-hidden rounded-lg border border-border">
+              <div key={item.id} className="pdf-tools-image-item relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.previewUrl} alt={item.file.name} className="aspect-[3/4] w-full object-cover" />
+                <img src={item.previewUrl} alt={item.file.name} className="aspect-[3/4] w-full object-contain bg-white" />
                 <div className="flex items-center justify-between border-t border-border p-1">
                   <button
                     type="button"

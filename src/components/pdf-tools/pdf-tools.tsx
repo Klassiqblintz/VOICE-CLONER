@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "@/store/toast";
 import { cn } from "@/lib/utils";
+import "./pdf-tools.css";
 import {
   buildPdf,
   fileNameNoExt,
@@ -49,18 +50,16 @@ export function PdfTools() {
   const [tab, setTab] = useState<ToolTab>("merge");
 
   return (
-    <div className="space-y-6">
-      <div className="glass-card flex flex-wrap gap-1 rounded-xl p-1.5">
+    <div className="pdf-tools-root">
+      <div className="pdf-tools-tab-bar">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
             className={cn(
-              "flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              tab === t.id
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              "pdf-tools-tab",
+              tab === t.id ? "active" : ""
             )}
           >
             {t.label}
@@ -326,9 +325,9 @@ function MergeSplit() {
 
   return (
     <div className="space-y-6">
-      <div className="glass-card rounded-2xl p-5">
+      <div className="pdf-tools-panel">
         <div
-          className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-8 text-center transition-colors"
+          className="pdf-tools-dropzone"
           onDragOver={(e) => {
             e.preventDefault();
             setDragging(true);
@@ -374,7 +373,7 @@ function MergeSplit() {
       </div>
 
       {showSplit ? (
-        <div className="space-y-4">
+        <div className="space-y-4 pdf-tools-panel">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <button
@@ -416,7 +415,7 @@ function MergeSplit() {
               <div
                 key={p.index}
                 className={cn(
-                  "glass-card relative overflow-hidden rounded-xl border-2 transition-colors",
+                  "pdf-tools-image-item relative overflow-hidden rounded-xl border-2 transition-colors",
                   p.selected ? "border-accent" : "border-border"
                 )}
               >
@@ -485,7 +484,7 @@ function MergeSplit() {
       ) : (
         <div className="space-y-3">
           {docs.length === 0 ? (
-            <div className="glass-card flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
+            <div className="pdf-tools-empty flex min-h-[240px] flex-col items-center justify-center gap-3 p-8 text-center">
               <FileText className="h-10 w-10 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
                 Add PDFs to merge them, or open one to split, extract, rotate and reorder pages.
@@ -508,7 +507,7 @@ function MergeSplit() {
                 </Button>
               </div>
               {docs.map((doc, idx) => (
-                <div key={doc.id} className="glass-card flex items-center gap-4 rounded-2xl p-3">
+                <div key={doc.id} className="flex items-center gap-3 rounded-xl border border-border bg-[rgba(25,25,39,0.6)] p-3">
                   {doc.thumbUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img

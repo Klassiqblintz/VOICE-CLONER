@@ -1,4 +1,5 @@
 "use client";
+import "./pdf-tools.css";
 
 import { useCallback, useRef, useState } from "react";
 import { FileDown, Loader2, Upload } from "lucide-react";
@@ -45,8 +46,8 @@ export function PdfToWord() {
   }, [file]);
 
   return (
-    <div className="space-y-5">
-      <div className="glass-card rounded-xl border border-border bg-muted/30 p-4">
+    <div className="space-y-5 pdf-tools-root">
+      <div className="pdf-tools-panel border border-border p-4">
         <p className="text-sm font-medium text-foreground">How this works</p>
         <p className="mt-1 text-xs text-muted-foreground">
           Text, reading order, headings, font sizes and page breaks are extracted into an editable .docx —
@@ -102,7 +103,7 @@ export function PdfToWord() {
       </div>
 
       {file && (
-        <div className="glass-card flex items-center justify-between gap-3 rounded-xl p-4">
+        <div className="pdf-tools-panel flex items-center justify-between gap-3 rounded-xl p-4">
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
             <p className="text-xs text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</p>

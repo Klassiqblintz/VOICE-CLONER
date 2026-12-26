@@ -1,5 +1,7 @@
 "use client";
 
+import "./pdf-tools.css";
+
 import { useCallback, useRef, useState } from "react";
 import { Download, FileArchive, ImageIcon, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -87,11 +89,11 @@ export function PdfToImages() {
   const totalSize = results?.reduce((a, r) => a + r.blob.size, 0) ?? 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pdf-tools-root pdf-tools-pdf-to-images">
       <div
         className={cn(
-          "flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-          dragging ? "border-accent bg-accent/5" : "border-border bg-muted/40"
+          "pdf-tools-dropzone",
+          dragging && "dragging"
         )}
         onDragOver={(e) => {
           e.preventDefault();
@@ -136,7 +138,7 @@ export function PdfToImages() {
       </div>
 
       {file && (
-        <div className="glass-card rounded-xl p-4">
+        <div className="pdf-tools-panel">
           <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
           <p className="text-xs text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
         </div>
@@ -193,15 +195,15 @@ export function PdfToImages() {
               Download all as ZIP
             </Button>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div className="pdf-tools-image-grid">
             {results.map((img) => (
-              <div key={img.name} className="glass-card group relative overflow-hidden rounded-lg border border-border">
+              <div key={img.name} className="pdf-tools-image-item relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.previewUrl} alt={img.name} className="aspect-[3/4] w-full object-contain bg-white" />
                 <button
                   type="button"
                   onClick={() => downloadSingle(img)}
-                  className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/70 py-1.5 text-xs font-medium text-white opacity-0 transition-opacity group-hover:opacity-100"
+                  className="pdf-tools-image-overlay"
                 >
                   <Download className="h-3 w-3" />
                   Save

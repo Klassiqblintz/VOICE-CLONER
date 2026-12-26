@@ -1,4 +1,5 @@
 "use client";
+import "./pdf-tools.css";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -731,7 +732,7 @@ export function PdfForms() {
 
   if (busy === "parse") {
     return (
-      <div className="glass-card flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
+      <div className="pdf-tools-panel flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         <p className="text-sm text-muted-foreground">Reading PDF… (processed locally in your browser)</p>
       </div>
@@ -962,7 +963,7 @@ export function PdfForms() {
 
         <div className="space-y-4">
           {mode === "fill" ? (
-            <div className="glass-card rounded-2xl p-4">
+            <div className="pdf-tools-panel rounded-2xl p-4">
               <h3 className="mb-3 text-sm font-semibold text-foreground">Fill & download</h3>
               <Button type="button" className="w-full" onClick={downloadFlattened} loading={busy === "build"}>
                 <Save className="h-4 w-4" />
@@ -1075,7 +1076,7 @@ function Toolbar(props: {
     </button>
   );
   return (
-    <div className="glass-card rounded-2xl p-3">
+    <div className="pdf-tools-panel rounded-2xl p-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1.5">
           <span className="mr-1 h-8 w-1 rounded-full bg-accent" />
@@ -1149,7 +1150,7 @@ function BlankSheetDialog(props: {
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={props.onCancel}>
-      <div className="glass-card w-full max-w-md rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
+      <div className="pdf-tools-panel w-full max-w-md rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
         <h3 className="text-base font-semibold text-foreground">New blank sheet</h3>
         <div className="mt-4 space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -1223,7 +1224,7 @@ function ToolConfigPanel(props: {
   const { activeTool, defaultStyle, onStyle } = props;
   if (activeTool === "select" || activeTool === "reorder") {
     return (
-      <div className="glass-card rounded-2xl p-4">
+      <div className="pdf-tools-panel rounded-2xl p-4">
         <p className="text-sm text-muted-foreground">
           {activeTool === "select"
             ? "Select a field on the page to edit its properties. Drag the selection box to select multiple fields at once."
@@ -1234,7 +1235,7 @@ function ToolConfigPanel(props: {
   }
   const isField = activeTool !== "label" && activeTool !== "whiteout";
   return (
-    <div className="glass-card rounded-2xl p-4">
+    <div className="pdf-tools-panel rounded-2xl p-4">
       <h3 className="mb-1 text-sm font-semibold text-foreground">
         {isField ? `Adding a ${KIND_LABELS[activeTool as FormFieldKind].toLowerCase()}` : `${NOTE_TOOLS[activeTool as "label" | "whiteout"]} tool`}
       </h3>
@@ -1356,7 +1357,7 @@ function FieldProperties(props: {
       : []),
   ];
   return (
-    <div className="glass-card rounded-2xl p-4">
+    <div className="pdf-tools-panel rounded-2xl p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">
           {KIND_LABELS[field.kind]}
@@ -1562,7 +1563,7 @@ function MultiSelectPanel(props: {
 }) {
   const { onAlign, onDistribute, onDuplicate, onDelete } = props;
   return (
-    <div className="glass-card rounded-2xl p-4">
+    <div className="pdf-tools-panel rounded-2xl p-4">
       <h3 className="mb-3 text-sm font-semibold text-foreground">Multiple fields selected</h3>
       <div className="space-y-3">
         <div className="space-y-1">
@@ -1629,13 +1630,13 @@ function ReorderPanel(props: {
   const byId = new Map(fields.map((f) => [f.id, f]));
   if (fields.length === 0) {
     return (
-      <div className="glass-card rounded-2xl p-4">
+      <div className="pdf-tools-panel rounded-2xl p-4">
         <p className="text-sm text-muted-foreground">Add fields first — they appear here in tab order.</p>
       </div>
     );
   }
   return (
-    <div className="glass-card rounded-2xl p-4">
+    <div className="pdf-tools-panel rounded-2xl p-4">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">Tab order</h3>
         <div className="flex gap-1.5">
@@ -1706,7 +1707,7 @@ function AnnotationProperties(props: {
   const { anno, detectedFonts, onPatch, onRemove } = props;
   if (anno.kind === "whiteout") {
     return (
-      <div className="glass-card rounded-2xl p-4">
+      <div className="pdf-tools-panel rounded-2xl p-4">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-foreground">Whiteout</h3>
           <button
@@ -1726,7 +1727,7 @@ function AnnotationProperties(props: {
     ...detectedFonts.map((d) => ({ value: d.family, label: d.display })),
   ];
   return (
-    <div className="glass-card rounded-2xl p-4">
+    <div className="pdf-tools-panel rounded-2xl p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">Label</h3>
         <button
@@ -2247,7 +2248,7 @@ function SignatureModal(props: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-      <div className="glass-card w-full max-w-lg rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
+      <div className="pdf-tools-panel w-full max-w-lg rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-base font-semibold text-foreground">Sign {field?.name ?? "field"}</h3>
         </div>
