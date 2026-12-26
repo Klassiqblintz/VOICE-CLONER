@@ -23,6 +23,7 @@ import {
   type LanguageCode,
   type OcrResult,
 } from "@/lib/ocr-engine";
+import "./image-to-text.css";
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
@@ -96,10 +97,10 @@ export function ImageToText() {
   }, [result, file]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
-      <div className="glass-card rounded-2xl p-5 space-y-5">
+    <div className="ocr-root grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
+      <div className="ocr-input-panel space-y-5">
         <div className="space-y-4">
-          <h3 className="text-lg font-semibold text-foreground">Input</h3>
+          <h3 className="ocr-section-title">Input</h3>
 
           <FileUpload
             accept="image/*"
@@ -143,9 +144,9 @@ export function ImageToText() {
                 <span>{progress.status}</span>
                 <span>{progress.pct}%</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className="ocr-progress-bar">
                 <div
-                  className="h-full rounded-full bg-accent transition-all duration-200"
+                  className="ocr-progress-fill"
                   style={{ width: `${progress.pct}%` }}
                 />
               </div>
@@ -157,9 +158,9 @@ export function ImageToText() {
       <div className="space-y-4">
         {result ? (
           <>
-            <div className="glass-card rounded-2xl p-4">
+            <div className="ocr-result-card">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                <h3 className="text-lg font-semibold text-foreground">Extracted Text</h3>
+                <h3 className="ocr-section-title">Extracted Text</h3>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="secondary" size="sm" onClick={copyText}>
                     <Copy className="h-4 w-4" />
@@ -175,7 +176,7 @@ export function ImageToText() {
                   </Button>
                 </div>
               </div>
-              <div className="glass-card rounded-xl p-4 max-h-[400px] overflow-y-auto">
+              <div className="ocr-text-area max-h-[400px] overflow-y-auto">
                 <pre className="whitespace-pre-wrap text-sm text-foreground">{result.text || "(no text found)"}</pre>
               </div>
               <p className="text-xs text-muted-foreground mt-2 text-center">
@@ -188,8 +189,8 @@ export function ImageToText() {
           </>
         ) : file ? (
           <div className="space-y-4">
-            <div className="glass-card rounded-2xl p-4">
-              <h3 className="mb-3 text-lg font-semibold text-foreground">Preview</h3>
+            <div className="ocr-result-card space-y-4">
+              <h3 className="mb-3 ocr-section-title">Preview</h3>
               <div className="relative aspect-square max-w-md mx-auto">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -210,8 +211,8 @@ export function ImageToText() {
             </p>
           </div>
         ) : (
-          <div className="glass-card flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
-            <ImagePlus className="h-10 w-10 text-muted-foreground" />
+          <div className="ocr-empty">
+            <ImagePlus className="ocr-empty-icon" />
             <p className="text-sm text-muted-foreground">
               Add an image to extract text. Supports 12+ languages. Runs locally with Tesseract.js.
             </p>
