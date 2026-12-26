@@ -26,6 +26,7 @@ import {
   removeBg,
   type BgRemoverConfig,
 } from "@/lib/bg-remover-engine";
+import "./bg-remover.css";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
@@ -98,14 +99,14 @@ export function BgRemover() {
   }, [file, config]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
-      <div className="glass-card rounded-2xl p-5 space-y-5">
+    <div className="bg-remover-root grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
+      <div className="bg-remover-input-panel space-y-5">
         <div className="space-y-4">
-          <h3 className="text-lg font-semibold text-foreground">Input</h3>
+          <h3 className="bg-remover-section-title">Input</h3>
 
           <div
             className={cn(
-              "flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-8 text-center transition-colors",
+              "bg-remover-drag-container",
               dragging && "border-accent bg-accent/5"
             )}
             onDragOver={(e) => {
@@ -212,9 +213,9 @@ export function BgRemover() {
                 <span>Downloading {progress.key}</span>
                 <span>{progress.current}/{progress.total}</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className="bg-remover-progress-bar">
                 <div
-                  className="h-full rounded-full bg-accent transition-all duration-200"
+                  className="bg-remover-progress-fill"
                   style={{ width: `${((progress.current / progress.total) * 100).toFixed(0)}%` }}
                 />
               </div>
@@ -226,14 +227,14 @@ export function BgRemover() {
       <div className="space-y-4">
         {resultUrl ? (
           <>
-            <div className="glass-card rounded-2xl p-4">
-              <h3 className="mb-3 text-lg font-semibold text-foreground">Result</h3>
+            <div className="bg-remorer-result-card space-y-4">
+              <h3 className="mb-3 bg-remover-section-title">Result</h3>
               <div className="relative aspect-square max-w-md mx-auto">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={resultUrl}
                   alt="Background removed"
-                  className="w-full h-full object-contain rounded-lg border border-border"
+                  className="bg-remover-preview w-full h-full object-contain rounded-lg border border-border"
                 />
               </div>
               <div className="flex flex-wrap gap-2 mt-4 justify-center">
