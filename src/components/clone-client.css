@@ -1,0 +1,103 @@
+/* Voice Clone page — Klassiq-Klones design tokens */
+:root {
+  --clone-background: #090912;
+  --clone-surface: #10101B;
+  --clone-elevated: #191927;
+  --clone-primary: #7C3AED;
+  --clone-secondary: #A78BFA;
+  --clone-accent: #22D3EE;
+  --clone-main-text: #F4F2FF;
+  --clone-muted-text: #A1A1B5;
+  --clone-borders: #303044;
+}
+
+.clone-root {
+  background: var(--clone-background);
+  min-height: 100%;
+}
+
+.clone-card {
+  border-radius: var(--radius);
+  border: 1px solid var(--clone-borders);
+  background: var(--clone-surface);
+}
+
+.clone-card-strong {
+  border-radius: var(--radius);
+  border: 1px solid var(--clone-borders);
+  background: var(--clone-elevated);
+}
+
+.clone-section-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--clone-secondary);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--clone-borders);
+}
+
+.clone-mode-card {
+  border-radius: var(--radius);
+  border: 1px solid var(--clone-borders);
+  background: var(--clone-surface);
+  padding: 1rem;
+}
+
+.clone-action-button {
+  width: 100%;
+  border-radius: var(--radius);
+  background: var(--clone-primary);
+  color: var(--clone-main-text);
+}
+
+.clone-progress-bar {
+  height: 1rem;
+  border-radius: 2rem;
+  background: var(--clone-borders);
+  overflow: hidden;
+}
+
+.clone-progress-fill {
+  height: 100%;
+  border-radius: 2rem;
+  background: var(--clone-accent);
+  width: 0%;
+  transition: width 200ms ease;
+}
+
+.clone-empty-state {
+  border-radius: var(--radius);
+  border: 1px solid var(--clone-borders);
+  background: var(--clone-surface);
+  padding: 2rem 1rem;
+  min-height: 240px;
+  text-align: center;
+}
+
+.clone-empty-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--clone-muted-text);
+  margin-bottom: 0.5rem;
+}
+
+.clone-voice-card {
+  border-radius: var(--radius);
+  border: 1px solid var(--clone-borders);
+  background: var(--clone-surface);
+  padding: 0.75rem;
+}
+
+@media (max-width: 767px) {
+  .clone-card {
+    padding: 1rem;
+  }
+
+  .clone-action-button {
+    font-size: 0.875rem;
+    padding: 0.75rem;
+  }
+}

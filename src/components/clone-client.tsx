@@ -13,6 +13,7 @@ import { toast } from "@/store/toast";
 import { useVoices } from "@/hooks/use-voices";
 import type { UploadedSample } from "@/lib/client-storage";
 import { cn } from "@/lib/utils";
+import "./clone-client.css";
 import {
   Loader2,
   Plus,
@@ -238,7 +239,7 @@ export function CloneClient() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+    <main className="clone-root mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
       {/* Page Introduction */}
       <div className="mb-8 animate-fade-up">
         <div className="flex items-center gap-3 mb-4">
@@ -250,7 +251,7 @@ export function CloneClient() {
             <p className="text-sm text-muted-foreground">Create custom AI voices from your audio samples</p>
           </div>
         </div>
-        <div className="glass-card rounded-xl p-4 md:p-6 border-border/50">
+        <div className="clone-card rounded-xl p-4 md:p-6 border-border/50">
           <p className="text-muted-foreground text-sm leading-relaxed">
             Upload or record a voice sample (10&ndash;120 seconds) and choose a cloning mode.
             Instant cloning delivers a usable voice in seconds; Professional cloning trains a
@@ -277,8 +278,8 @@ export function CloneClient() {
         {/* CLONE TAB */}
         <TabsContent value="clone" className="space-y-6 animate-fade-up">
           {/* Mode Selection */}
-          <div className="glass-card rounded-xl p-4 border-border/50">
-            <h3 className="mb-4 text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+          <div className="clone-card rounded-xl p-4 border-border/50">
+            <h3 className="clone-section-title mb-4 text-sm font-semibold text-muted-foreground uppercase tracking-wider">
               Cloning Mode
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -291,7 +292,7 @@ export function CloneClient() {
                     key={mode}
                     onClick={() => setCloneMode(mode)}
                     className={cn(
-                      "relative p-4 text-left transition-all duration-200 rounded-xl",
+                      "clone-mode-card relative p-4 text-left transition-all duration-200 rounded-xl",
                       isActive
                         ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
                         : "border-border bg-card/50 hover:border-border-strong hover:bg-muted/50"
@@ -336,7 +337,7 @@ export function CloneClient() {
           </div>
 
           {/* Audio Input Area */}
-          <div className="glass-card rounded-xl p-4 md:p-6 border-border/50">
+          <div className="clone-card rounded-xl p-4 md:p-6 border-border/50">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold">Audio Sample</h3>
               <Badge variant={sample ? "success" : "outline"} className="text-xs">
@@ -365,7 +366,7 @@ export function CloneClient() {
               </Tabs>
 
               {sample && (
-                <div className="glass-card-strong rounded-lg p-4 border-border/50 animate-fade-up">
+                <div className="clone-card-strong rounded-lg p-4 border-border/50 animate-fade-up">
                   <div className="flex items-center gap-4">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-primary">
                       <FileAudio className="h-6 w-6" />
@@ -399,7 +400,7 @@ export function CloneClient() {
           </div>
 
           {/* Voice Configuration */}
-          <div className="glass-card rounded-xl p-4 md:p-6 border-border/50">
+          <div className="clone-card rounded-xl p-4 md:p-6 border-border/50">
             <h3 className="mb-4 font-semibold flex items-center gap-2">
               <Settings className="h-4 w-4 text-muted-foreground" />
               Voice Configuration
@@ -457,7 +458,7 @@ export function CloneClient() {
           </div>
 
           {/* Create Button & Progress */}
-          <div className="glass-card rounded-xl p-4 md:p-6 border-border/50">
+          <div className="clone-card rounded-xl p-4 md:p-6 border-border/50">
             {cloningProgress ? (
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
@@ -471,9 +472,9 @@ export function CloneClient() {
                     </p>
                   </div>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div className="clone-progress-bar h-2 overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full bg-primary transition-all duration-500"
+                    className="clone-progress-fill h-full transition-all duration-500"
                     style={{ width: `${cloningProgress.progress ?? 0}%` }}
                   />
                 </div>
@@ -513,7 +514,7 @@ export function CloneClient() {
 
         {/* VOICES TAB */}
         <TabsContent value="voices" className="animate-fade-up">
-          <div className="glass-card min-h-[400px] rounded-xl p-4">
+          <div className="clone-card min-h-[400px] rounded-xl p-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
               <h3 className="flex items-center gap-2 font-medium">
                 <Headphones className="h-4 w-4 text-muted-foreground" />
@@ -578,8 +579,8 @@ export function CloneClient() {
               <p className="py-16 text-center text-sm text-destructive">Could not load your voices.</p>
             )}
             {!isLoading && !isError && voices?.length === 0 && (
-              <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-                <MicOff className="h-10 w-10 text-muted-foreground/40" />
+              <div className="flex flex-col items-center justify-center gap-3 py-16 text-center clone-empty-state">
+                <MicOff className="h-10 w-10 text-muted-foreground/40 clone-empty-icon" />
                 <p className="text-sm text-muted-foreground">
                   No voices yet. Record or upload a sample and clone your first voice.
                 </p>
