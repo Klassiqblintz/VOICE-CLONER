@@ -97,7 +97,7 @@
   color: var(--muted-foreground);
 }
 
-.bg-remorer-result-card {
+.bg-remover-result-card {
   border-radius: 1rem;
   border: 1px solid var(--border);
   background: linear-gradient(
@@ -157,11 +157,11 @@
 }
 
 @media (max-width: 639px) {
-  .bg-remorer-input-panel {
+  .bg-remover-input-panel {
     padding: 1rem;
   }
 
-  .bg-remorer-result-card {
+  .bg-remover-result-card {
     padding: 1rem;
   }
 }

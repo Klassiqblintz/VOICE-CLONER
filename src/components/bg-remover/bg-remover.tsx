@@ -227,7 +227,7 @@ export function BgRemover() {
       <div className="space-y-4">
         {resultUrl ? (
           <>
-            <div className="bg-remorer-result-card space-y-4">
+            <div className="bg-remover-result-card space-y-4">
               <h3 className="mb-3 bg-remover-section-title">Result</h3>
               <div className="relative aspect-square max-w-md mx-auto">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -259,8 +259,8 @@ export function BgRemover() {
           </>
         ) : file ? (
           <div className="space-y-4">
-            <div className="glass-card rounded-2xl p-4">
-              <h3 className="mb-3 text-lg font-semibold text-foreground">Preview</h3>
+            <div className="bg-remover-result-card space-y-4">
+              <h3 className="bg-remover-section-title">Preview</h3>
               <div className="relative aspect-square max-w-md mx-auto">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -281,8 +281,8 @@ export function BgRemover() {
             </p>
           </div>
         ) : (
-          <div className="glass-card flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
-            <ImagePlus className="h-10 w-10 text-muted-foreground" />
+          <div className="bg-remover-empty">
+            <ImagePlus className="bg-remover-empty-icon" />
             <p className="text-sm text-muted-foreground">
               Add an image to remove its background. Runs locally in your browser using ONNX.
             </p>
