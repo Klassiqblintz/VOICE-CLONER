@@ -1,0 +1,207 @@
+.transcribe-root {
+  min-height: 100%;
+}
+
+.transcribe-input-panel {
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: linear-gradient(
+    135deg,
+    rgba(25, 25, 39, 0.92) 0%,
+    rgba(16, 16, 27, 0.92) 100%
+  );
+  padding: 1.25rem;
+}
+
+.transcribe-section-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: #A78BFA;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.transcribe-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border-radius: 0.875rem;
+  border: 2px dashed var(--border-strong);
+  background: rgba(25, 25, 39, 0.4);
+  padding: 2rem 1rem;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.transcribe-dropzone.dragging {
+  border-color: #22D3EE;
+  background: rgba(34, 211, 238, 0.1);
+}
+
+.transcribe-dropzone p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.transcribe-file-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--border);
+  background: rgba(25, 25, 39, 0.6);
+  padding: 1rem;
+}
+
+.transcribe-file-meta {
+  min-width: 0;
+  overflow: hidden;
+  flex: 1;
+}
+
+.transcribe-file-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.transcribe-file-stats {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  margin-top: 0.25rem;
+}
+
+.transcribe-section {
+  margin-bottom: 1.25rem;
+}
+
+.transcribe-section:last-child {
+  margin-bottom: 0;
+}
+
+.transcribe-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: rgba(25, 25, 39, 0.6);
+  padding: 2rem 1rem;
+  min-height: 280px;
+}
+
+.transcribe-empty-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--muted-foreground);
+}
+
+.transcribe-result-card {
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: linear-gradient(
+    135deg,
+    rgba(25, 25, 39, 0.92) 0%,
+    rgba(16, 16, 27, 0.92) 100%
+  );
+  padding: 1.25rem;
+}
+
+.transcribe-transcript {
+  max-height: 500px;
+  overflow-y: auto;
+  border-radius: 0.875rem;
+  border: 1px solid var(--border);
+  background: rgba(25, 25, 39, 0.6);
+  padding: 1rem;
+}
+
+.transcribe-transcript-text {
+  white-space: pre-wrap;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  line-height: 1.6;
+}
+
+.transcribe-segment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 400px;
+  overflow-y: auto;
+  margin-top: 0.75rem;
+}
+
+.transcribe-segment-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: rgba(25, 25, 39, 0.6);
+  padding: 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.transcribe-segment-item:hover {
+  background: rgba(25, 25, 39, 0.8);
+}
+
+.transcribe-segment-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  margin-bottom: 0.25rem;
+}
+
+.transcribe-segment-text {
+  font-size: 0.875rem;
+  color: var(--foreground);
+}
+
+.transcribe-record-time {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.transcribe-record-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+@media (max-width: 639px) {
+  .transcribe-input-panel {
+    padding: 1rem;
+  }
+
+  .transcribe-result-card {
+    padding: 1rem;
+  }
+
+  .transcribe-file-info {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .transcribe-segment-list {
+    max-height: 300px;
+  }
+}

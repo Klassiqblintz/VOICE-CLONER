@@ -22,6 +22,7 @@ import {
   segmentsToTxt,
 } from "@/lib/transcribe-utils";
 import { FileUpload } from "@/components/file-upload";
+import "./transcribe.css";
 
 const MODEL_OPTIONS = [
   { value: "whisper-large-v3", label: "whisper-large-v3 (best quality)" },
@@ -187,13 +188,13 @@ export function Transcribe() {
   }, [transcript]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
-      <div className="glass-card rounded-2xl p-5 space-y-5">
+    <div className="transcribe-root grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
+      <div className="transcribe-input-panel space-y-5">
         <div className="space-y-4">
-          <h3 className="text-lg font-semibold text-foreground">Input</h3>
+          <h3 className="transcribe-section-title">Input</h3>
 
           <div
-            className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-8 text-center transition-colors"
+            className="transcribe-dropzone"
             onDragOver={(e) => e.preventDefault()}
             onDragLeave={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -303,8 +304,8 @@ export function Transcribe() {
 
       <div className="space-y-4">
         {transcript === null ? (
-          <div className="glass-card flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
-            <FileText className="h-10 w-10 text-muted-foreground" />
+          <div className="transcribe-empty">
+            <FileText className="transcribe-empty-icon" />
             <p className="text-sm text-muted-foreground">
               Add an audio file or record one, then click Transcribe. Results appear here with
               timestamps.
@@ -329,8 +330,8 @@ export function Transcribe() {
                 </Button>
               </div>
             </div>
-            <div className="glass-card max-h-[500px] overflow-y-auto rounded-2xl p-4">
-              <p className="whitespace-pre-wrap text-sm text-foreground">{transcript}</p>
+            <div className="transcribe-transcript max-h-[500px] overflow-y-auto rounded-2xl p-4">
+              <p className="transcribe-transcript-text whitespace-pre-wrap text-sm text-foreground">{transcript}</p>
             </div>
             {segments.length > 0 && (
               <details className="glass-card rounded-2xl p-4">
@@ -344,13 +345,13 @@ export function Transcribe() {
                       key={seg.id}
                       type="button"
                       onClick={() => { const el = audioElRef.current; if (!el) return; el.pause(); el.currentTime = seg.start; el.play().catch(() => {}); }}
-                      className="text-left rounded-lg border border-border bg-card p-3 transition-colors hover:bg-muted text-sm text-foreground"
+                      className="transcribe-segment-item"
                     >
-                      <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
+                      <div className="transcribe-segment-meta">
                         <span>{formatDuration(seg.start)} → {formatDuration(seg.end)}</span>
                         <span>{((seg.end - seg.start).toFixed(1))}s</span>
                       </div>
-                      <p className="text-foreground">{seg.text}</p>
+                      <p className="transcribe-segment-text">{seg.text}</p>
                     </button>
                   ))}
                 </div>
