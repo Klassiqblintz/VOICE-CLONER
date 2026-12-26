@@ -32,6 +32,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/store/toast";
 import { cn } from "@/lib/utils";
 
+import "./lipsync.css";
+
 type Mode = "avatar" | "video";
 type AudioMode = "tts" | "upload";
 type LipsyncStatus = "idle" | "uploading" | "queued" | "processing" | "success" | "failed";
@@ -646,7 +648,7 @@ export function LipsyncStudio() {
 
   return (
     <div className="space-y-6">
-      <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-xl p-3">
+      <div className="ls-status-bar flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-sm font-medium text-foreground">
             <Coins className="h-4 w-4 text-muted-foreground" />
@@ -743,7 +745,7 @@ export function LipsyncStudio() {
         </div>
       </Dialog>
 
-      <div className="glass-card flex flex-wrap gap-1 rounded-xl p-1.5">
+      <div className="ls-mode-switcher flex flex-wrap gap-1 rounded-xl p-1.5">
         <button
           type="button"
           onClick={() => setMode("avatar")}
@@ -777,7 +779,7 @@ export function LipsyncStudio() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           {mode === "avatar" ? (
-            <div className="glass-card rounded-2xl p-5">
+            <div className="ls-upload-panel rounded-2xl p-5">
               <div className="mb-3 flex items-center gap-2">
                 <ImageIcon className="h-4 w-4 text-muted-foreground" />
                 <Label className="text-sm font-semibold text-foreground">Portrait photo</Label>
@@ -900,7 +902,7 @@ export function LipsyncStudio() {
               </div>
             </div>
           ) : (
-            <div className="glass-card rounded-2xl p-5">
+            <div className="ls-upload-panel rounded-2xl p-5">
               <div className="mb-3 flex items-center gap-2">
                 <Video className="h-4 w-4 text-muted-foreground" />
                 <Label className="text-sm font-semibold text-foreground">Source video</Label>
@@ -999,7 +1001,7 @@ export function LipsyncStudio() {
             </div>
           )}
 
-          <div className="glass-card rounded-2xl p-5">
+          <div className="ls-upload-panel rounded-2xl p-5">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Music className="h-4 w-4 text-muted-foreground" />
@@ -1152,7 +1154,7 @@ export function LipsyncStudio() {
         </div>
 
         <div className="space-y-4">
-          <div className="glass-card rounded-2xl p-5">
+          <div className="ls-create-panel rounded-2xl p-5">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
               <Sparkles className="h-4 w-4" />
               Create
@@ -1267,7 +1269,7 @@ export function LipsyncStudio() {
             </div>
           </div>
 
-          <div className="glass-card rounded-2xl p-4">
+          <div className="ls-tips-card rounded-2xl p-4">
             <h4 className="mb-2 text-xs font-semibold text-foreground">Tips</h4>
             <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
               <li>Portrait: frontal, neutral expression, good lighting, no sunglasses.</li>
