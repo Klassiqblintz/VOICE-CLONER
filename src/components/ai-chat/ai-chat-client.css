@@ -1,0 +1,56 @@
+/* AI Chat — Klassiq-Klones design tokens */
+:root {
+  --ai-background: #090912;
+  --ai-surface: #10101B;
+  --ai-elevated: #191927;
+  --ai-primary: #7C3AED;
+  --ai-secondary: #A78BFA;
+  --ai-accent: #22D3EE;
+  --ai-main-text: #F4F2FF;
+  --ai-muted-text: #A1A1B5;
+  --ai-borders: #303044;
+}
+
+/* Apply design tokens via Tailwind variants */
+.ai-chat {
+  background: var(--ai-background);
+  min-height: 100%;
+}
+
+.ai-chat-header {
+  background: var(--ai-surface);
+  border-bottom: 1px solid var(--ai-borders);
+}
+
+.ai-chat-message-user {
+  background: var(--ai-primary);
+  color: var(--ai-main-text);
+}
+
+.ai-chat-message-assistant {
+  background: var(--ai-secondary);
+  color: var(--ai-main-text);
+}
+
+.ai-chat-input {
+  background: var(--ai-elevated);
+  border: 1px solid var(--ai-borders);
+  color: var(--ai-main-text);
+}
+
+.ai-chat-input:focus {
+  outline: none;
+  border-color: var(--ai-accent);
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.15);
+}
+
+/* Responsive adjustments */
+@media (max-width: 767px) {
+  .ai-chat {
+    padding: 1rem;
+  }
+
+  .ai-chat-input {
+    font-size: 0.875rem;
+  }
+}

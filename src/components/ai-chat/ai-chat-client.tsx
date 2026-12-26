@@ -1,5 +1,7 @@
 "use client";
 
+import "./ai-chat-client.css";
+
 import { useState, useRef, useEffect } from "react";
 import { Send, Bot, Loader2, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
