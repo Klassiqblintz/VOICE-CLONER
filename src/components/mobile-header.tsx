@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { AudioWaveform, Bell, Menu, Search } from "lucide-react";
+import { SearchOverlay } from "@/components/search-overlay";
+import { NotificationPanel } from "@/components/notification-panel";
 
 interface MobileHeaderProps {
   userEmail?: string;
@@ -13,6 +16,8 @@ const iconBtn =
 
 export function MobileHeader({ userEmail, onOpenSidebar }: MobileHeaderProps) {
   const initials = (userEmail ?? "KK").slice(0, 2).toUpperCase();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-30 border-b border-black/10 bg-background/95 backdrop-blur-xl md:hidden">
@@ -40,15 +45,25 @@ export function MobileHeader({ userEmail, onOpenSidebar }: MobileHeaderProps) {
         <div className="min-w-0 flex-1" />
 
         {/* Search */}
-        <button type="button" className={iconBtn} aria-label="Search">
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          className={iconBtn}
+          aria-label="Search"
+        >
           <Search className="h-5 w-5" />
         </button>
 
         {/* Notifications */}
-        <button type="button" className={`${iconBtn} relative`} aria-label="Notifications">
+        <button
+          type="button"
+          onClick={() => setNotificationsOpen(true)}
+          className={`${iconBtn} relative`}
+          aria-label="Notifications"
+        >
           <Bell className="h-5 w-5" />
           <span
-            className="pointer-events-none absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-primary"
+            className="pointer-events-none absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-primary text-xs"
             aria-hidden="true"
           />
         </button>
@@ -60,6 +75,9 @@ export function MobileHeader({ userEmail, onOpenSidebar }: MobileHeaderProps) {
         >
           {initials}
         </div>
+
+        <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
+        <NotificationPanel open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
       </div>
     </header>
   );
