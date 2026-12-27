@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Mic, SlidersHorizontal, Sparkles, AudioLines, Clapperboard, Bot, ArrowRight } from "lucide-react";
+import { Mic, SlidersHorizontal, Sparkles, AudioLines, Clapperboard, Bot, ArrowRight, Images, QrCode, Shrink, Scissors, FileText, Zap, ScanText, Wallet } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { DashboardStats } from "@/components/dashboard-stats";
 import { ReferralCard } from "@/components/referral-card";
@@ -52,6 +52,60 @@ const QUICK_ACTIONS: QuickAction[] = [
     label: "AI Assistant",
     description: "Chat with AI to generate scripts, refine prompts, and brainstorm.",
     icon: <Bot className="h-6 w-6" />,
+  },
+  {
+    href: "/image-combiner",
+    label: "Image Combiner",
+    description: "Merge, combine and stitch images into one picture in your browser.",
+    icon: <Images className="h-6 w-6" />,
+  },
+  {
+    href: "/qr-studio",
+    label: "QR Studio",
+    description: "Generate custom QR codes in your browser — colors, logo overlay and PDF export.",
+    icon: <QrCode className="h-6 w-6" />,
+  },
+  {
+    href: "/compressor",
+    label: "Image Compressor",
+    description: "Compress, resize and convert JPG, PNG and WebP images in your browser.",
+    icon: <Shrink className="h-6 w-6" />,
+  },
+  {
+    href: "/pdf-tools",
+    label: "PDF Tools",
+    description: "Merge, split, reorder and edit PDFs in your browser.",
+    icon: <Scissors className="h-6 w-6" />,
+  },
+  {
+    href: "/transcribe",
+    label: "Transcription",
+    description: "Convert speech to text with timestamps and SRT/TXT export.",
+    icon: <FileText className="h-6 w-6" />,
+  },
+  {
+    href: "/bg-remover",
+    label: "Background Remover",
+    description: "Free AI background removal in your browser.",
+    icon: <Zap className="h-6 w-6" />,
+  },
+  {
+    href: "/image-to-text",
+    label: "Image to Text",
+    description: "Extract text from images with OCR in your browser.",
+    icon: <ScanText className="h-6 w-6" />,
+  },
+  {
+    href: "/media-converter",
+    label: "Media Converter",
+    description: "Free video and audio conversion in your browser.",
+    icon: <Clapperboard className="h-6 w-6" />,
+  },
+  {
+    href: "/billing",
+    label: "Billing & Wallet",
+    description: "Manage your account, credits and wallet balance.",
+    icon: <Wallet className="h-6 w-6" />,
   },
 ];
 
@@ -108,9 +162,11 @@ export default async function DashboardPage() {
           const heights = [
             120, 60, 180, 90, 240, 130, 70, 200, 100, 260, 150, 80, 220, 110, 60, 170, 250, 140, 90, 230,
             120, 200, 70, 160, 280, 100, 190, 130, 250, 80, 210, 150, 60, 180, 240, 110, 200, 90, 260, 140,
-            70, 230, 120, 190, 100, 250, 160, 80, 220, 130, 60, 170, 240, 110, 200, 90, 230, 140, 250, 120,
+            70, 230, 120, 190, 100, 250, 160, 80, 210, 150, 60, 180, 240, 110, 200, 90, 230, 140, 250, 120,
             80, 210, 160, 260, 100, 190, 130, 240, 70, 180, 150, 220, 90, 200, 120, 170, 230, 110, 190, 80,
             250, 140, 210, 100, 260, 160, 120, 240, 70, 200, 180, 90, 230, 150, 110, 220, 140, 190, 250, 130,
+            240, 70, 180, 150, 220, 90, 200, 120, 170, 230, 110, 190, 80, 250, 140, 210, 100, 260, 160, 120,
+            240, 70, 200, 180, 90, 230, 150, 110, 220, 140, 190, 250, 130,
           ];
           let x = 0;
           for (const h of heights) {
