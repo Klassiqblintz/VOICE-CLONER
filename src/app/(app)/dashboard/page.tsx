@@ -145,7 +145,7 @@ export default async function DashboardPage() {
   const user = await auth();
 
   return (
-    <div className="relative mx-auto w-full max-w-7xl flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-12 md:pt-10 lg:px-8">
+    <div className="relative mx-auto w-full max-w-7xl flex-1 px-4 pt-6 sm:px-6 md:pb-12 md:pt-10 lg:px-8">
         {/* Subtle background waveform pattern */}
         <svg
           aria-hidden="true"
