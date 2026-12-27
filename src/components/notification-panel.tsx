@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useGenerations } from "@/hooks/use-generations";
 import { cn } from "@/lib/utils";
-import { AudioLines, Clock, History } from "lucide-react";
+import { AudioLines, History } from "lucide-react";
 
 interface NotificationPanelProps {
   open: boolean;
@@ -16,19 +16,15 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
   // Derive notifications from generation records
   const notifications = (generations ?? []).map((g) => {
     const status = "completed";
-    const type = g.model;
-    const message = `${g.voiceTitle} — ${status}`;
-    const timeAgo = new Date(g.createdAt).toLocaleString();
+    const route = `/generations/${g.id}`;
 
     return {
       id: g.id,
       title: g.voiceTitle,
       description: g.text,
-      type,
       status,
       timestamp: g.createdAt,
-      route: `/generations/${g.id}`,
-      unread: false,
+      route,
     };
   });
 
@@ -63,19 +59,7 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
               </div>
 
               <div className="mt-4 max-h-80 overflow-y-auto">
-                {!hasNotifications ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <Clock className="mx-auto h-8 w-8 mb-2 text-muted-foreground/50" aria-label="No notifications" />
-                    <p>No generation activity yet</p>
-                    <button
-                      type="button"
-                      onClick={() => onClose()}
-                      className="mt-3 text-xs text-primary hover:text-primary/80 underline underline-offset-4"
-                    >
-                      Go to Generation History
-                    </button>
-                  </div>
-                ) : (
+                {hasNotifications ? (
                   <ul className="space-y-2">
                     {notifications.map((n) => (
                       <li
@@ -98,7 +82,6 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
                           type="button"
                           onClick={() => {
                             onClose();
-                            // Navigate to generation detail
                             window.location.href = n.route;
                           }}
                           aria-label={`View ${n.title}`}
@@ -106,9 +89,21 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
                           <History className="h-4 w-4 text-primary" />
                         </button>
                       </li>
-                    )}
+                    ))}
                   </ul>
-                </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <AudioLines className="mx-auto h-8 w-8 mb-2 text-muted-foreground/50" aria-label="No notifications" />
+                    <p>No generation activity yet</p>
+                    <button
+                      type="button"
+                      onClick={() => onClose()}
+                      className="mt-3 text-xs text-primary hover:text-primary/80 underline underline-offset-4"
+                    >
+                      Go to Generation History
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 

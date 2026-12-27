@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useVoices } from "@/hooks/use-voices";
 import { useGenerations } from "@/hooks/use-generations";
-import { cn } from "@/lib/utils";
 import { Mic, AudioLines } from "lucide-react";
 
 interface SearchOverlayProps {
@@ -12,10 +11,35 @@ interface SearchOverlayProps {
   onClose: () => void;
 }
 
+interface SearchHit {
+  label: string;
+  description: string;
+  route: string;
+}
+
+type SearchResults = Record<string, SearchHit[]>;
+
+const QUICK_ACTIONS: { label: string; route: string }[] = [
+  { label: "Clone a Voice", route: "/clone" },
+  { label: "Voice Studio", route: "/studio" },
+  { label: "Klassiq Voice", route: "/klassiq-voice" },
+  { label: "Audio Visualizer", route: "/visualizer" },
+  { label: "Video & Lip Sync", route: "/lipsync" },
+  { label: "Media Converter", route: "/media-converter" },
+  { label: "Billing & Wallet", route: "/billing" },
+  { label: "Image Compressor", route: "/compressor" },
+  { label: "PDF Tools", route: "/pdf-tools" },
+  { label: "Transcription", route: "/transcribe" },
+  { label: "Background Remover", route: "/bg-remover" },
+  { label: "Image to Text", route: "/image-to-text" },
+  { label: "QR Studio", route: "/qr-studio" },
+  { label: "Image Combiner", route: "/image-combiner" },
+];
+
 export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [searchResults, setSearchResults] = useState([]);
+  const [searchResults, setSearchResults] = useState<SearchResults>({});
 
   const { data: voices, isLoading: voicesLoading } = useVoices();
   const { data: generations, isLoading: generationsLoading } = useGenerations();
@@ -23,96 +47,74 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   useEffect(() => {
     if (!open) return;
 
-    let results: Record<string, { label: string; description: string; route: string }[]> = {};
-
-    if (!query.trim()) {
-      setSearchResults([]);
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      setSearchResults({});
       return;
     }
 
-    // Search voices
-    if (voices) {
-      results["voices"] = voices
-        .filter(
-          (v) =>
-            v.title.toLowerCase().includes(query.toLowerCase()) ||
-            (v.description && v.description.toLowerCase().includes(query.toLowerCase())),
-        )
-        .map((v) => ({
-          label: `${v.title} - ${v.description}`,
-          description: `Voice model: ${v.title}`,
-          route: `/klassiq-voice/${v.id}`,
-        }));
-    }
+    const results: SearchResults = {};
 
-    // Search generations
-    if (generations) {
-      results["generations"] = generations
-        .filter(
-          (g) =>
-            g.voiceTitle.toLowerCase().includes(query.toLowerCase()) ||
-            (g.text && g.text.toLowerCase().includes(query.toLowerCase())),
-        )
-        .map((g) => ({
-          label: g.voiceTitle,
-          description: `Generated on ${new Date(g.createdAt).toLocaleDateString()}`,
-          route: `/generations/${g.id}`,
-        }));
-    }
+    const voiceHits: SearchHit[] = (voices ?? [])
+      .filter(
+        (v) =>
+          v.title.toLowerCase().includes(q) ||
+          (v.description != null && v.description.toLowerCase().includes(q)),
+      )
+      .map((v) => ({
+        label: v.title,
+        description: `Voice model${v.description ? ` — ${v.description}` : ""}`,
+        route: "/klassiq-voice",
+      }));
+    if (voiceHits.length > 0) results["voices"] = voiceHits;
 
-    // Search routes (Quick Actions)
-    const quickActions = [
-      "Clone a Voice",
-      "Voice Studio",
-      "Klassiq Voice",
-      "Audio Visualizer",
-      "Video & Lip Sync",
-      "Media Converter",
-      "Billing & Wallet",
-      "Image Compressor",
-      "PDF Tools",
-      "Transcription",
-      "Background Remover",
-      "Image to Text",
-    ];
+    const generationHits: SearchHit[] = (generations ?? [])
+      .filter(
+        (g) =>
+          g.voiceTitle.toLowerCase().includes(q) ||
+          (g.text != null && g.text.toLowerCase().includes(q)),
+      )
+      .map((g) => ({
+        label: g.voiceTitle,
+        description: `Generated ${new Date(g.createdAt).toLocaleDateString()}`,
+        route: "/studio",
+      }));
+    if (generationHits.length > 0) results["generations"] = generationHits;
 
-    quickActions.forEach((action) => {
-      if (action.toLowerCase().includes(query.toLowerCase())) {
-        results["route"] = results["route"] || [];
-        results["route"].push({
-          label: action,
-          description: "Route to " + action.toLowerCase(),
-          route: `/${action.toLowerCase()}`,
-        });
-      }
-    });
+    const routeHits: SearchHit[] = QUICK_ACTIONS.filter((a) =>
+      a.label.toLowerCase().includes(q),
+    ).map((a) => ({
+      label: a.label,
+      description: "Open tool",
+      route: a.route,
+    }));
+    if (routeHits.length > 0) results["tools"] = routeHits;
 
     setSearchResults(results);
   }, [open, query, voices, generations]);
 
-  const handleSearch = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && query) {
-      if (searchResults.length > 0) {
-        const first = searchResults[0].items[0];
-        router.push(first.route);
-      }
-    }
-  };
-
   const handleClose = () => {
     setQuery("");
-    setSearchResults([]);
+    setSearchResults({});
     onClose();
+  };
+
+  const handleNavigate = (route: string) => {
+    setQuery("");
+    setSearchResults({});
+    onClose();
+    router.push(route);
   };
 
   if (!open) return null;
 
+  const entries = Object.entries(searchResults);
+  const hasAny = entries.length > 0;
+  const isIdle = !query.trim();
+
   return (
     <div
-      className={cn(
-        "fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 backdrop-blur-lg",
-        "pointer-events-auto"
-      )}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 backdrop-blur-lg"
       role="dialog"
       aria-modal="true"
       aria-label="Search"
@@ -133,35 +135,58 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
         <div className="mt-4">
           <input
             type="text"
+            autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleSearch}
-            className="w-full p-2 rounded-md border border-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-            placeholder="Search voices, generations, and routes..."
+            className="w-full p-2 rounded-md border border-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+            placeholder="Search voices, generations, and tools..."
             aria-label="Search query"
           />
         </div>
 
-        {query.trim() && !voicesLoading && !generationsLoading && searchResults.length > 0 && (
-          <div className="mt-4 max-h-96 overflow-y-auto space-y-4">
-            {Object.entries(searchResults).map(([type, items]) => (
-              <div key={type} className="border-t border-muted-foreground py-2">
-                <div className="flex items-start gap-2">
-                  {type === "voices" ? <Mic className="h-5 w-5 text-primary" /> : <AudioLines className="h-5 w-5 text-primary" />}
-                  {items.map((item, idx) => (
-                    <div key={idx} className="flex items-start">
-                      <div className="text-primary font-medium">{item.label}</div>
-                      <p className="text-[11px] text-muted-foreground">{item.description}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : query.trim() && !voicesLoading && !generationsLoading ? (
-          <div className="mt-4 text-center py-8 text-muted-foreground">
-            No results found for "{query}"
-          </div>
+        {!isIdle && !voicesLoading && !generationsLoading ? (
+          hasAny ? (
+            <div className="mt-4 max-h-96 overflow-y-auto space-y-4">
+              {entries.map(([type, items]) => (
+                <section key={type}>
+                  <h3 className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
+                    {type}
+                  </h3>
+                  <ul className="space-y-2">
+                    {items.map((item) => (
+                      <li key={item.route + item.label}>
+                        <button
+                          type="button"
+                          onClick={() => handleNavigate(item.route)}
+                          className="w-full text-left flex items-start gap-2 border border-border rounded-lg p-2 hover:bg-muted"
+                        >
+                          <span className="shrink-0 text-primary">
+                            {type === "voices" ? (
+                              <Mic className="h-4 w-4" />
+                            ) : (
+                              <AudioLines className="h-4 w-4" />
+                            )}
+                          </span>
+                          <span className="flex-1">
+                            <span className="block text-sm font-medium text-foreground">
+                              {item.label}
+                            </span>
+                            <span className="block text-[11px] text-muted-foreground">
+                              {item.description}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-4 text-center py-8 text-muted-foreground">
+              No results found for &ldquo;{query}&rdquo;
+            </div>
+          )
         ) : null}
 
         <div className="mt-4">
