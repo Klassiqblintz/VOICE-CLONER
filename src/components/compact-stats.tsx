@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AudioLines, LoaderCircle, Mic, Wallet } from "lucide-react";
+import { Mic, AudioLines, Wallet, LoaderCircle } from "lucide-react";
 import { useVoices } from "@/hooks/use-voices";
+import { cn } from "@/lib/utils";
 
 interface StatItemProps {
   icon: typeof Mic;
@@ -32,15 +33,15 @@ export function CompactStats() {
 
         if (analyticsRes.ok) {
           const json = await analyticsRes.json().catch(() => ({}));
-          if (!cancelled) setGenerations(json.totalGenerations ?? 0);
-        } else if (!cancelled) {
+          setGenerations(json.totalGenerations ?? 0);
+        } else {
           setGenerations(0);
         }
 
         if (walletRes.ok) {
           const json = await walletRes.json().catch(() => ({}));
-          if (!cancelled) setCredits(json.wallet?.availableCredits ?? 0);
-        } else if (!cancelled) {
+          setCredits(json.wallet?.availableCredits ?? 0);
+        } else {
           setCredits(0);
         }
       } catch {
@@ -67,7 +68,7 @@ export function CompactStats() {
   ];
 
   return (
-    <div className="glass-card grid grid-cols-3 divide-x divide-border rounded-2xl">
+    <div className="glass-card flex items-stretch divide-x divide-border rounded-xl">
       {items.map((item) => (
         <StatItem key={item.label} {...item} />
       ))}
@@ -77,19 +78,19 @@ export function CompactStats() {
 
 function StatItem({ icon: Icon, label, value }: StatItemProps) {
   return (
-    <div className="flex flex-col items-center gap-1 px-2 py-4 sm:px-4">
+    <div className={cn("flex flex-1 flex-col items-center gap-0.5 px-2 py-2.5 sm:px-4")}>
       <Icon className="h-4 w-4 text-primary" />
-      <p className="text-xl font-bold sm:text-2xl">
+      <p className="text-base font-bold leading-tight sm:text-lg">
         {value === null ? (
           <LoaderCircle
-            className="h-5 w-5 animate-spin text-muted-foreground"
+            className="mx-auto h-4 w-4 animate-spin text-muted-foreground"
             aria-label="Loading"
           />
         ) : (
           formatNumber(value)
         )}
       </p>
-      <p className="text-[11px] text-muted-foreground sm:text-xs">{label}</p>
+      <p className="text-[10px] leading-tight text-muted-foreground sm:text-[11px]">{label}</p>
     </div>
   );
 }

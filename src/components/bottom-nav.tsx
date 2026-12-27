@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  AudioWaveform,
   LayoutDashboard,
-  LayoutGrid,
   Mic,
   SlidersHorizontal,
+  Layers,
+  Grid2X2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/clone", label: "Clone", icon: Mic },
   { href: "/studio", label: "Studio", icon: SlidersHorizontal },
-  { href: "/klassiq-voice", label: "Voices", icon: AudioWaveform },
+  { href: "/klassiq-voice", label: "Voices", icon: Layers },
 ];
 
 export function BottomNav({ onOpenMore }: BottomNavProps) {
@@ -58,7 +58,7 @@ export function BottomNav({ onOpenMore }: BottomNavProps) {
           className="flex flex-col items-center justify-center gap-1 px-1 pb-2 pt-2.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-foreground"
           aria-label="More tools — open navigation"
         >
-          <LayoutGrid className="h-5 w-5" />
+          <Grid2X2 className="h-5 w-5" />
           More
         </button>
       </div>

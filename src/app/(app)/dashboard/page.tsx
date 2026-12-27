@@ -3,7 +3,8 @@ import { Mic, SlidersHorizontal, Sparkles, AudioLines, Clapperboard, Bot, ArrowR
 import { auth } from "@/lib/auth";
 import { CompactStats } from "@/components/compact-stats";
 import { DashboardAccountControls } from "@/components/dashboard-account-controls";
-import { DashboardShell } from "@/components/dashboard-shell";
+import { AuthenticatedShell } from "@/components/authenticated-shell";
+import { SettingsDialog } from "@/components/settings-dialog";
 import { ReferralCard } from "@/components/referral-card";
 import { ActivityCard } from "@/components/activity-card";
 
@@ -35,7 +36,6 @@ const QUICK_ACTIONS: QuickAction[] = [
     label: "Klassiq Voice",
     description: "Premium voice models with enhanced quality and style options.",
     icon: <Sparkles className="h-6 w-6" />,
-    badge: "New",
   },
   {
     href: "/visualizer",
@@ -111,10 +111,10 @@ const QUICK_ACTIONS: QuickAction[] = [
   },
 ];
 
-function Avatar({ name }: { name?: string | null }) {
+function Avatar({ name, className }: { name?: string | null; className?: string }) {
   const initials = (name ?? "KK").slice(0, 2).toUpperCase();
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
+    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary ${className ?? ""}`}>
       {initials}
     </div>
   );
@@ -124,20 +124,20 @@ function QuickActionCard({ action }: { action: QuickAction }) {
   return (
     <a
       href={action.href}
-      className="group flex flex-col gap-3 glass-card glass-card-hover rounded-2xl p-5"
+      className="group flex flex-col gap-2 glass-card glass-card-hover rounded-2xl p-4"
     >
       {action.badge && (
-        <span className="absolute -top-2 -right-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+        <span className="absolute -top-1.5 -right-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-semibold text-primary-foreground">
           {action.badge}
         </span>
       )}
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-foreground/5">
+      <div className="flex h-12 w-12 items-center justify-center rounded-sm bg-primary/10 text-white">
         {action.icon}
       </div>
-      <h2 className="font-semibold text-lg">{action.label}</h2>
-      <p className="text-sm text-muted-foreground">{action.description}</p>
-      <span className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-primary">
-        Open <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+      <h2 className="font-semibold text-sm">{action.label}</h2>
+      <p className="text-[11px] text-muted-foreground">{action.description}</p>
+      <span className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-primary">
+        Open <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
       </span>
     </a>
   );
@@ -147,7 +147,7 @@ export default async function DashboardPage() {
   const user = await auth();
 
   return (
-    <DashboardShell userEmail={user?.email}>
+    <AuthenticatedShell userEmail={user?.email}>
       <div className="relative mx-auto w-full max-w-7xl flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-12 md:pt-10 lg:px-8">
         {/* Subtle background waveform pattern */}
         <svg
@@ -192,36 +192,23 @@ export default async function DashboardPage() {
 
         <div className="relative space-y-8 md:space-y-10">
           {/* Welcome / dashboard header */}
-          <section className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                Welcome back, <span className="break-words">{user?.name ?? "Creator"}</span>
-                <span className="ml-2 inline-flex items-center rounded-full bg-primary/15 px-2.5 py-0.5 align-middle text-[11px] font-semibold text-primary ring-1 ring-inset ring-primary/30">
-                  New
-                </span>
-              </h1>
-              <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
-                Your premium voice cloning studio — clone, generate, visualize, and export with AI.
-              </p>
-              {/* Subtle purple waveform decoration */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 240 24"
-                className="mt-3 h-5 w-56 text-primary/50"
-                fill="none"
-              >
-                <path
-                  d="M0 12 Q 10 2, 20 12 T 40 12 T 60 12 T 80 12 T 100 12 T 120 12 T 140 12 T 160 12 T 180 12 T 200 12 T 200 12 T 220 12 T 240 12"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
+          <section className="flex flex-col items-start gap-2">
+            <div className="flex w-full items-start justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  Welcome back, <span className="break-words">{user?.name ?? "Creator"}</span>
+                </h1>
+                <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
+                  Your premium voice cloning studio — clone, generate, visualize, and export with AI.
+                </p>
+              </div>
+              <Avatar name={user?.name} className="hidden sm:flex" />
             </div>
-            <div className="flex items-center gap-2">
-              <DashboardAccountControls userEmail={user?.email} />
-              <Avatar name={user?.name} />
-            </div>
+          </section>
+
+          {/* Account controls beneath welcome description */}
+          <section className="flex items-center gap-2 mt-2">
+            <DashboardAccountControls userEmail={user?.email} />
           </section>
 
           {/* Statistics — compact horizontal panel */}
@@ -251,6 +238,6 @@ export default async function DashboardPage() {
           </section>
         </div>
       </div>
-    </DashboardShell>
+    </AuthenticatedShell>
   );
 }
