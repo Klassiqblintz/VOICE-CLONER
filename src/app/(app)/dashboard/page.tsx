@@ -122,19 +122,19 @@ function QuickActionCard({ action }: { action: QuickAction }) {
   return (
     <a
       href={action.href}
-      className="group glass-card glass-card-hover rounded-2xl p-6"
+      className="group flex flex-col gap-3 glass-card glass-card-hover rounded-2xl p-5"
     >
       {action.badge && (
         <span className="absolute -top-2 -right-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
           {action.badge}
         </span>
       )}
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-foreground/5">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-foreground/5">
         {action.icon}
       </div>
       <h2 className="font-semibold text-lg">{action.label}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{action.description}</p>
-      <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
+      <p className="text-sm text-muted-foreground">{action.description}</p>
+      <span className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-primary">
         Open <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
       </span>
     </a>
@@ -200,7 +200,7 @@ export default async function DashboardPage() {
               <p className="text-sm text-muted-foreground">Jump straight into your workflow</p>
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
             {QUICK_ACTIONS.map((action) => (
               <QuickActionCard key={action.href} action={action} />
             ))}
