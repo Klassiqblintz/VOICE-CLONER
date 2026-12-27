@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Mic, AudioLines, Wallet, LoaderCircle } from "lucide-react";
+import { Mic, Layers, Zap, LoaderCircle } from "lucide-react";
 import { useVoices } from "@/hooks/use-voices";
 import { cn } from "@/lib/utils";
 
@@ -63,12 +63,12 @@ export function CompactStats() {
 
   const items: StatItemProps[] = [
     { icon: Mic, label: "My Voices", value: loading ? null : myVoices },
-    { icon: AudioLines, label: "Generations", value: loading ? null : generations },
-    { icon: Wallet, label: "Credits", value: loading ? null : credits },
+    { icon: Layers, label: "Generations", value: loading ? null : generations },
+    { icon: Zap, label: "Credits", value: loading ? null : credits },
   ];
 
   return (
-    <div className="glass-card flex items-stretch divide-x divide-border rounded-xl">
+    <div className="glass-card flex items-stretch divide-x divide-border rounded-2xl">
       {items.map((item) => (
         <StatItem key={item.label} {...item} />
       ))}
@@ -78,19 +78,21 @@ export function CompactStats() {
 
 function StatItem({ icon: Icon, label, value }: StatItemProps) {
   return (
-    <div className={cn("flex flex-1 flex-col items-center gap-0.5 px-2 py-2.5 sm:px-4")}>
-      <Icon className="h-4 w-4 text-primary" />
-      <p className="text-base font-bold leading-tight sm:text-lg">
-        {value === null ? (
-          <LoaderCircle
-            className="mx-auto h-4 w-4 animate-spin text-muted-foreground"
-            aria-label="Loading"
-          />
-        ) : (
-          formatNumber(value)
-        )}
-      </p>
-      <p className="text-[10px] leading-tight text-muted-foreground sm:text-[11px]">{label}</p>
+    <div className={cn("flex flex-1 items-center justify-center gap-2 px-2 py-3.5 sm:gap-3 sm:px-4")}>
+      <Icon className="h-5 w-5 shrink-0 text-primary sm:h-6 sm:w-6" />
+      <div className="flex min-w-0 flex-col items-start leading-none">
+        <p className="text-lg font-bold leading-none sm:text-xl">
+          {value === null ? (
+            <LoaderCircle
+              className="h-4 w-4 animate-spin text-muted-foreground"
+              aria-label="Loading"
+            />
+          ) : (
+            formatNumber(value)
+          )}
+        </p>
+        <p className="mt-1.5 text-[11px] leading-none text-muted-foreground sm:text-xs">{label}</p>
+      </div>
     </div>
   );
 }

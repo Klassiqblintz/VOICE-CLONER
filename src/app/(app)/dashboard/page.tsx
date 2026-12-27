@@ -3,8 +3,6 @@ import { Mic, SlidersHorizontal, Sparkles, AudioLines, Clapperboard, Bot, ArrowR
 import { auth } from "@/lib/auth";
 import { CompactStats } from "@/components/compact-stats";
 import { DashboardAccountControls } from "@/components/dashboard-account-controls";
-import { AuthenticatedShell } from "@/components/authenticated-shell";
-import { SettingsDialog } from "@/components/settings-dialog";
 import { ReferralCard } from "@/components/referral-card";
 import { ActivityCard } from "@/components/activity-card";
 
@@ -114,7 +112,7 @@ const QUICK_ACTIONS: QuickAction[] = [
 function Avatar({ name, className }: { name?: string | null; className?: string }) {
   const initials = (name ?? "KK").slice(0, 2).toUpperCase();
   return (
-    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary ${className ?? ""}`}>
+    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground ${className ?? ""}`}>
       {initials}
     </div>
   );
@@ -124,20 +122,20 @@ function QuickActionCard({ action }: { action: QuickAction }) {
   return (
     <a
       href={action.href}
-      className="group flex flex-col gap-2 glass-card glass-card-hover rounded-2xl p-4"
+      className="group flex flex-col gap-2 glass-card glass-card-hover rounded-2xl p-3.5"
     >
       {action.badge && (
         <span className="absolute -top-1.5 -right-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-semibold text-primary-foreground">
           {action.badge}
         </span>
       )}
-      <div className="flex h-12 w-12 items-center justify-center rounded-sm bg-primary/10 text-white">
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-white">
         {action.icon}
       </div>
-      <h2 className="font-semibold text-sm">{action.label}</h2>
-      <p className="text-[11px] text-muted-foreground">{action.description}</p>
-      <span className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-primary">
-        Open <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+      <p className="text-[13px] font-semibold leading-snug text-foreground">{action.label}</p>
+      <p className="text-[11px] leading-snug text-muted-foreground">{action.description}</p>
+      <span className="mt-auto inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
+        Open <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
       </span>
     </a>
   );
@@ -147,8 +145,7 @@ export default async function DashboardPage() {
   const user = await auth();
 
   return (
-    <AuthenticatedShell userEmail={user?.email}>
-      <div className="relative mx-auto w-full max-w-7xl flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-12 md:pt-10 lg:px-8">
+    <div className="relative mx-auto w-full max-w-7xl flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-12 md:pt-10 lg:px-8">
         {/* Subtle background waveform pattern */}
         <svg
           aria-hidden="true"
@@ -192,23 +189,51 @@ export default async function DashboardPage() {
 
         <div className="relative space-y-8 md:space-y-10">
           {/* Welcome / dashboard header */}
-          <section className="flex flex-col items-start gap-2">
-            <div className="flex w-full items-start justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                  Welcome back, <span className="break-words">{user?.name ?? "Creator"}</span>
-                </h1>
-                <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
-                  Your premium voice cloning studio — clone, generate, visualize, and export with AI.
-                </p>
-              </div>
-              <Avatar name={user?.name} className="hidden sm:flex" />
+          <section className="relative flex flex-col items-start gap-2">
+            {/* Decorative purple wave (top-right) */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 420 150"
+              fill="none"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute -top-5 right-0 h-32 w-[62%] max-w-[420px] text-primary opacity-60 sm:h-40"
+            >
+              <path
+                d="M0 95 C70 25 140 145 215 85 S350 25 420 75"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M0 115 C90 55 150 155 235 105 S360 55 420 100"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                opacity="0.55"
+              />
+              <path
+                d="M0 75 C80 15 150 125 230 65 S345 10 420 55"
+                stroke="currentColor"
+                strokeWidth="1.25"
+                strokeLinecap="round"
+                opacity="0.35"
+              />
+            </svg>
+            <div className="relative">
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Welcome back, <span className="break-words">{user?.name ?? "Creator"}</span>{" "}
+                <span aria-hidden="true">👋</span>
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
+                Your premium voice cloning studio — clone, generate, visualize, and export with AI.
+              </p>
             </div>
           </section>
 
           {/* Account controls beneath welcome description */}
-          <section className="flex items-center gap-2 mt-2">
+          <section className="flex items-center gap-3 mt-2">
             <DashboardAccountControls userEmail={user?.email} />
+            <Avatar name={user?.name} />
           </section>
 
           {/* Statistics — compact horizontal panel */}
@@ -238,6 +263,5 @@ export default async function DashboardPage() {
           </section>
         </div>
       </div>
-    </AuthenticatedShell>
   );
 }

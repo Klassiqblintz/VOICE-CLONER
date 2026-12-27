@@ -28,31 +28,42 @@ export function DashboardAccountControls({
 
   return (
     <>
-      <div className="flex items-center gap-1">
+      <div className="flex items-start gap-2 sm:gap-3">
         <button
           onClick={() => setSettingsOpen(true)}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex flex-col items-center gap-1.5"
           aria-label="Open settings"
         >
-          <Settings className="h-5 w-5" />
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-background text-foreground transition-colors hover:bg-muted">
+            <Settings className="h-5 w-5" />
+          </span>
+          <span className="text-[11px] font-medium text-muted-foreground">Settings</span>
         </button>
         <button
           onClick={toggleTheme}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex flex-col items-center gap-1.5"
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
         >
-          {theme === "dark" ? (
-            <Sun className="h-5 w-5" />
-          ) : (
-            <Moon className="h-5 w-5" />
-          )}
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-background text-foreground transition-colors hover:bg-muted">
+            {theme === "dark" ? (
+              <Sun className="h-5 w-5" />
+            ) : (
+              <Moon className="h-5 w-5" />
+            )}
+          </span>
+          <span className="text-[11px] font-medium text-muted-foreground">
+            {theme === "dark" ? "Light" : "Dark"}
+          </span>
         </button>
         <button
           onClick={handleSignOut}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground hover:text-destructive"
+          className="flex flex-col items-center gap-1.5"
           aria-label="Log out"
         >
-          <LogOut className="h-5 w-5" />
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-background text-foreground transition-colors hover:bg-muted hover:text-destructive">
+            <LogOut className="h-5 w-5" />
+          </span>
+          <span className="text-[11px] font-medium text-muted-foreground">Logout</span>
         </button>
       </div>
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} userEmail={userEmail} />
