@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useGenerations } from "@/hooks/use-generations";
 import { cn } from "@/lib/utils";
-import { Clock, History } from "lucide-react";
+import { AudioLines, Clock, History } from "lucide-react";
 
 interface NotificationPanelProps {
   open: boolean;
