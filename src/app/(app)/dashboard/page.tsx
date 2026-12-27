@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Mic, SlidersHorizontal, Sparkles, AudioLines, Clapperboard, Bot, ArrowRight, Images, QrCode, Shrink, Scissors, FileText, Zap, ScanText, Wallet } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { DashboardStats } from "@/components/dashboard-stats";
+import { DashboardAccountControls } from "@/components/dashboard-account-controls";
 import { ReferralCard } from "@/components/referral-card";
 import { ActivityCard } from "@/components/activity-card";
 
@@ -189,7 +190,10 @@ export default async function DashboardPage() {
               Your premium voice cloning studio — clone, generate, visualize, and export with AI.
             </p>
           </div>
-          <Avatar name={user?.name} />
+          <div className="flex items-center gap-2">
+            <DashboardAccountControls userEmail={user?.email} />
+            <Avatar name={user?.name} />
+          </div>
         </section>
 
         {/* Quick actions */}
