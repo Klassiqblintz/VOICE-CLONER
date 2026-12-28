@@ -28,6 +28,7 @@ import {
   SlidersHorizontal,
   Smile,
   Sparkles,
+  Download,
   Sun,
   Wallet,
   X,
@@ -60,6 +61,7 @@ const navGroups = [
       { href: "/media-converter", label: "Media Converter", icon: Clapperboard },
       { href: "/lipsync", label: "Video & Lip Sync", icon: Smile },
       { href: "/ai-chat", label: "AI Assistant", icon: Bot },
+      { href: "/downloader", label: "Downloader", icon: Download },
     ],
   },
   {
