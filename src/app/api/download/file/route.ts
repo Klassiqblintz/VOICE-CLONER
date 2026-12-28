@@ -36,17 +36,23 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Only HTTPS download URLs are allowed" }, { status: 400 });
   }
 
-  // Allow known CDN domains for media delivery
-  const allowedDomains = [
-    "fbcdn.net", "fbcdn.com", "facebook.com", // Facebook CDN
-    "ytimg.com", "googlevideo.com", "yt3.googleusercontent.com", // YouTube CDN
-    "cdninstagram.com", "scontent.xx.fbcdn.net", "scontent.cdninstagram.com", // Instagram CDN
-    "p.rapidapi.com", // RapidAPI tunnels
-  ];
+  // Reject private / loopback hosts (SSRF guard); public CDNs are allowed since
+  // the provider returns signed media URLs on domains that change per request.
   const host = url.hostname.toLowerCase();
-  const isAllowed = allowedDomains.some(d => host.includes(d));
-  if (!isAllowed) {
-    return NextResponse.json({ error: "Download URL not from an allowed domain" }, { status: 400 });
+  const isPrivate =
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    /^127\./.test(host) ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    host === "0.0.0.0" ||
+    host.startsWith("[") ||
+    /^\d+$/.test(host);
+  if (isPrivate) {
+    return NextResponse.json({ error: "Download URL not allowed" }, { status: 400 });
   }
 
   // Sanitize filename

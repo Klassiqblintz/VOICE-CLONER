@@ -1,8 +1,6 @@
 import type { Platform, ProviderResponse } from "./downloader-types";
 import { detectPlatform } from "./url-detection";
-import { fetchInstagram } from "./providers/instagram";
-import { fetchYoutube } from "./providers/youtube";
-import { fetchFacebook } from "./providers/facebook";
+import { fetchAllInOne } from "./providers/allinone";
 
 /**
  * Routes a URL to the correct provider API.
@@ -41,19 +39,5 @@ export async function analyzeUrl(rawUrl: string): Promise<ProviderResponse & { p
     };
   }
 
-  switch (platform) {
-    case "instagram":
-      return { ...await fetchInstagram(rawUrl), platform };
-    case "youtube":
-      return { ...await fetchYoutube(rawUrl), platform };
-    case "facebook":
-      return { ...await fetchFacebook(rawUrl), platform };
-    default:
-      return {
-        ok: false,
-        error: "Unsupported platform.",
-        errorType: "unsupported_platform",
-        platform,
-      };
-  }
+  return { ...(await fetchAllInOne(rawUrl, platform)), platform };
 }
