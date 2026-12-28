@@ -158,6 +158,10 @@ export function UniversalDownloaderPanel() {
               </Button>
             </div>
           </div>
+          <Button type="button" onClick={handleAnalyze} loading={analyzing} className="h-11 px-6">
+            <Eye className="h-4 w-4" />
+            Analyze
+          </Button>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
           Files are streamed directly to your device. Nothing is permanently stored by Klassiq-Klones.
