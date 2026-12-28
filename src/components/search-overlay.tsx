@@ -114,12 +114,12 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 backdrop-blur-lg"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-overlay/95 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Search"
     >
-      <div className="w-full max-w-3xl p-4">
+      <div className="w-full max-w-3xl rounded-2xl border border-border bg-card p-4 shadow-2xl">
         <div className="flex justify-between items-start">
           <button
             type="button"
@@ -138,7 +138,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full p-2 rounded-md border border-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+            className="w-full rounded-md border border-border bg-input p-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
             placeholder="Search voices, generations, and tools..."
             aria-label="Search query"
           />
@@ -193,7 +193,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
           <button
             type="button"
             onClick={handleClose}
-            className="flex items-center justify-center w-full px-4 py-2 bg-primary rounded-lg text-white text-sm hover:bg-primary/80"
+            className="flex items-center justify-center w-full px-4 py-2 bg-primary rounded-lg text-primary-foreground text-sm hover:bg-primary/80"
           >
             Close
           </button>

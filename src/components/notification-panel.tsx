@@ -34,12 +34,12 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
     <>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 backdrop-blur-lg pointer-events-auto"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-overlay/95 backdrop-blur-sm pointer-events-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Notifications"
         >
-          <div className="w-full max-w-md p-4">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start">
               <button
                 type="button"
@@ -114,7 +114,7 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
                   onClose();
                   window.location.href = "/generations";
                 }}
-                className="flex items-center justify-center w-full px-4 py-2 bg-primary rounded-lg text-white text-sm hover:bg-primary/80"
+                className="flex items-center justify-center w-full px-4 py-2 bg-primary rounded-lg text-primary-foreground text-sm hover:bg-primary/80"
               >
                 <History className="h-4 w-4 mr-2" /> View Generation History
               </button>
