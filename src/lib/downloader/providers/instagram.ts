@@ -6,6 +6,7 @@ import type { ProviderResponse, DownloaderResult } from "../downloader-types";
  * Endpoint: GET /reel
  * Params: url (Instagram post URL) or shortcode
  * Returns: video_url, thumbnail_url, caption, items[] (carousel), duration, etc.
+ * Error format: {"success": false, "error": {"code", "message", "hint"}} with HTTP 200
  */
 export async function fetchInstagram(url: string): Promise<ProviderResponse> {
   const apiKey = process.env.RAPIDAPI_KEY;
@@ -29,19 +30,32 @@ export async function fetchInstagram(url: string): Promise<ProviderResponse> {
     if (res.status === 429) {
       return { ok: false, error: "Instagram API rate limit reached. Please try again later.", errorType: "rate_limit" };
     }
-    if (res.status === 404) {
-      return { ok: false, error: "Instagram post not found or is private.", errorType: "not_found" };
+    if (res.status === 502) {
+      return { ok: false, error: "Instagram is temporarily unavailable. Please try again later.", errorType: "upstream_error" };
     }
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      return {
-        ok: false,
-        error: body.error || body.message || `Instagram API error (${res.status})`,
-        errorType: `http_${res.status}`,
-      };
+    if (res.status === 503) {
+      return { ok: false, error: "Instagram is temporarily unavailable. Please try again later.", errorType: "temporarily_unavailable" };
     }
 
     const data = await res.json();
+
+    // Check for error in response body (API returns HTTP 200 even for errors)
+    if (data.success === false || data.error) {
+      const errorCode = data.error?.code || "unknown";
+      const errorMessage = data.error?.message || "Instagram API returned an error.";
+
+      // Map error codes to friendly messages
+      if (errorCode === "not_found") {
+        return { ok: false, error: "Instagram post not found or is private.", errorType: "not_found" };
+      }
+      if (errorCode === "restricted") {
+        return { ok: false, error: "This Instagram post is restricted (age or region).", errorType: "restricted" };
+      }
+      if (errorCode === "invalid_input") {
+        return { ok: false, error: "Invalid Instagram URL format.", errorType: "invalid_input" };
+      }
+      return { ok: false, error: errorMessage, errorType: `api_${errorCode}` };
+    }
 
     // Extract formats
     const formats: DownloaderResult["formats"] = [];
@@ -50,7 +64,7 @@ export async function fetchInstagram(url: string): Promise<ProviderResponse> {
     if (data.video_url) {
       formats.push({
         formatId: "video-mp4",
-        quality: "720p",
+        quality: data.width && data.height ? `${data.width}x${data.height}` : "720p",
         mimeType: "video/mp4",
         downloadUrl: data.video_url,
       });
@@ -76,6 +90,10 @@ export async function fetchInstagram(url: string): Promise<ProviderResponse> {
           });
         }
       }
+    }
+
+    if (formats.length === 0) {
+      return { ok: false, error: "No downloadable media found in this Instagram post.", errorType: "no_formats" };
     }
 
     return {
