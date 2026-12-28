@@ -13,7 +13,7 @@ export default function DownloaderPage() {
           Universal Media Downloader
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Analyze, select quality, and download media from YouTube, Instagram, Facebook, and X (Twitter).
+          Analyze, select quality, and download media from YouTube, Instagram, and Facebook.
           Files are streamed directly to your device and never stored by Klassiq-Klones.
         </p>
       </div>
