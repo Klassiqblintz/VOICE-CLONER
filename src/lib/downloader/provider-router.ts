@@ -31,43 +31,23 @@ export async function analyzeUrl(rawUrl: string): Promise<ProviderResponse & { p
   }
 
   // Ensure API key is configured before calling
+  const apiKey = process.env.RAPIDAPI_KEY;
+  if (!apiKey) {
+    return {
+      ok: false,
+      error: "API key not configured. Set RAPIDAPI_KEY in your Vercel environment variables.",
+      errorType: "config_error",
+      platform,
+    };
+  }
+
   switch (platform) {
-    case "instagram": {
-      const apiKey = process.env.INSTAGRAM_DOWNLOADER_API_KEY;
-      if (!apiKey) {
-        return {
-          ok: false,
-          error: "Instagram API key not configured. Please set INSTAGRAM_DOWNLOADER_API_KEY in your environment.",
-          errorType: "config_error",
-          platform,
-        };
-      }
+    case "instagram":
       return { ...await fetchInstagram(rawUrl), platform };
-    }
-    case "youtube": {
-      const apiKey = process.env.YOUTUBE_DOWNLOADER_API_KEY;
-      if (!apiKey) {
-        return {
-          ok: false,
-          error: "YouTube API key not configured. Please set YOUTUBE_DOWNLOADER_API_KEY in your environment.",
-          errorType: "config_error",
-          platform,
-        };
-      }
+    case "youtube":
       return { ...await fetchYoutube(rawUrl), platform };
-    }
-    case "facebook": {
-      const apiKey = process.env.FACEBOOK_DOWNLOADER_API_KEY;
-      if (!apiKey) {
-        return {
-          ok: false,
-          error: "Facebook API key not configured. Please set FACEBOOK_DOWNLOADER_API_KEY in your environment.",
-          errorType: "config_error",
-          platform,
-        };
-      }
+    case "facebook":
       return { ...await fetchFacebook(rawUrl), platform };
-    }
     default:
       return {
         ok: false,

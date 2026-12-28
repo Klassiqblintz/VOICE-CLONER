@@ -8,9 +8,9 @@ import type { ProviderResponse, DownloaderResult } from "../downloader-types";
  * Returns: links[] with mp4 quality URLs, audio URL, title, thumbnail
  */
 export async function fetchYoutube(url: string): Promise<ProviderResponse> {
-  const apiKey = process.env.YOUTUBE_DOWNLOADER_API_KEY;
+  const apiKey = process.env.RAPIDAPI_KEY;
   if (!apiKey) {
-    return { ok: false, error: "YouTube API key not configured", errorType: "config_error" };
+    return { ok: false, error: "API key not configured. Set RAPIDAPI_KEY in environment.", errorType: "config_error" };
   }
 
   try {

@@ -8,9 +8,9 @@ import type { ProviderResponse, DownloaderResult } from "../downloader-types";
  * Returns: links.sd, links.hd, links.audio, medias[], title, thumbnail, duration
  */
 export async function fetchFacebook(url: string): Promise<ProviderResponse> {
-  const apiKey = process.env.FACEBOOK_DOWNLOADER_API_KEY;
+  const apiKey = process.env.RAPIDAPI_KEY;
   if (!apiKey) {
-    return { ok: false, error: "Facebook API key not configured", errorType: "config_error" };
+    return { ok: false, error: "API key not configured. Set RAPIDAPI_KEY in environment.", errorType: "config_error" };
   }
 
   try {

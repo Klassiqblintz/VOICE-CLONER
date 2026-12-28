@@ -8,9 +8,9 @@ import type { ProviderResponse, DownloaderResult } from "../downloader-types";
  * Returns: video_url, thumbnail_url, caption, items[] (carousel), duration, etc.
  */
 export async function fetchInstagram(url: string): Promise<ProviderResponse> {
-  const apiKey = process.env.INSTAGRAM_DOWNLOADER_API_KEY;
+  const apiKey = process.env.RAPIDAPI_KEY;
   if (!apiKey) {
-    return { ok: false, error: "Instagram API key not configured", errorType: "config_error" };
+    return { ok: false, error: "API key not configured. Set RAPIDAPI_KEY in environment.", errorType: "config_error" };
   }
 
   try {
