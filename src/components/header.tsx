@@ -23,6 +23,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/lipsync": "Video & Lip Sync",
   "/ai-chat": "AI Assistant",
   "/billing": "Billing & Wallet",
+  "/downloader": "Universal Downloader",
 };
 
 interface HeaderProps {
@@ -82,7 +83,14 @@ export function Header({ userEmail, onOpenSidebar }: HeaderProps) {
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
-          <div
+            <Link
+              href="/downloader"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 px-2 text-xs font-semibold text-primary"
+            >
+              Downloader
+            </Link>
+
+            <div
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 px-2 text-xs font-semibold text-primary"
             title={userEmail ?? undefined}
           >
