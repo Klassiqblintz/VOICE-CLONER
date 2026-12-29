@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useMemo } from "react";
+import { useRef, useState, useMemo, useEffect } from "react";
 import { Loader2, AlertTriangle, Wand2, Radio, Check, History, FileText, Download, Trash2, Play, Pause, SlidersHorizontal, Link2, Save, RefreshCw, ChevronDown, Mic, Sparkles, X, Search, Layers } from "lucide-react";
 import { useStudio } from "@/store/studio";
 import { useVoices } from "@/hooks/use-voices";
@@ -130,6 +130,11 @@ export function StudioClient() {
   const presets = usePresets();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [tab, setTab] = useState<Tab>("canvas");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tab") === "history") setTab("history");
+  }, []);
   const [text, setText] = useState("Hello world! [excited] Welcome to Klassiq-Klones.");
   const [batchMode, setBatchMode] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);

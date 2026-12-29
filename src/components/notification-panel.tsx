@@ -16,7 +16,7 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
   // Derive notifications from generation records
   const notifications = (generations ?? []).map((g) => {
     const status = "completed";
-    const route = `/generations/${g.id}`;
+    const route = "/studio?tab=history";
 
     return {
       id: g.id,
@@ -123,7 +123,7 @@ export function NotificationPanel({ open, onClose }: NotificationPanelProps) {
                 type="button"
                 onClick={() => {
                   onClose();
-                  window.location.href = "/generations";
+                  window.location.href = "/studio?tab=history";
                 }}
                 className="flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/80"
               >
