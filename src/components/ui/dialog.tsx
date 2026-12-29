@@ -29,14 +29,14 @@ function Dialog({ open, onOpenChange, title, description, children, className }:
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 py-8"
       role="dialog"
       aria-modal="true"
     >
       <div className="absolute inset-0 bg-black/40" onClick={() => onOpenChange(false)} />
       <div
         className={cn(
-          "glass-card relative z-10 w-full max-w-lg animate-fade-up rounded-2xl p-6 shadow-2xl shadow-black/20",
+          "glass-card relative z-10 w-full max-w-lg animate-fade-up rounded-2xl p-6 shadow-2xl shadow-black/20 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain",
           className
         )}
       >
