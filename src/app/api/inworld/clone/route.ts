@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth, AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cloneInworldVoice, InworldApiError, resolveInworldApiKey } from "@/lib/inworld";
+import { purgeOrphanedInworldVoices } from "@/lib/inworld-reconcile";
 
 export const runtime = "nodejs";
 
@@ -61,6 +62,13 @@ export async function POST(req: Request) {
   }
   if (sample.size > MAX_SIZE) {
     return NextResponse.json({ error: "Audio file is too large (max 100MB)" }, { status: 400 });
+  }
+
+  // Free the Inworld voice quota from voices already deleted locally.
+  try {
+    await purgeOrphanedInworldVoices(user.id, user.inworldApiKey || undefined);
+  } catch (err) {
+    console.warn("[inworld/clone] Orphan purge failed:", err instanceof Error ? err.message : err);
   }
 
   try {

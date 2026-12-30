@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth, AuthError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteFiles } from "@/lib/storage";
+import { deleteInworldVoiceForRow } from "@/lib/inworld-reconcile";
 
 export const runtime = "nodejs";
 
@@ -34,6 +35,10 @@ export async function DELETE(_req: Request, { params }: { params: Params }) {
     ...voice.generations.flatMap((g) => g.variantPaths),
   ];
   await deleteFiles(paths);
+
+  if (voice.source === "inworld" && voice.inworldVoiceId) {
+    await deleteInworldVoiceForRow(user.inworldApiKey, voice.inworldVoiceId);
+  }
 
   await prisma.voice.delete({ where: { id: voice.id } });
 
