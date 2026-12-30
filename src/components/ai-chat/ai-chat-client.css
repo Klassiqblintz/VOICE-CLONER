@@ -1,14 +1,14 @@
 /* AI Chat — Klassiq-Klones design tokens */
 :root {
-  --ai-background: #090912;
-  --ai-surface: #10101B;
-  --ai-elevated: #191927;
+  --ai-background: var(--background);
+  --ai-surface: var(--card);
+  --ai-elevated: var(--muted);
   --ai-primary: #7C3AED;
-  --ai-secondary: #A78BFA;
-  --ai-accent: #22D3EE;
-  --ai-main-text: #F4F2FF;
-  --ai-muted-text: #A1A1B5;
-  --ai-borders: #303044;
+  --ai-secondary: var(--secondary);
+  --ai-accent: var(--accent);
+  --ai-main-text: var(--foreground);
+  --ai-muted-text: var(--muted-foreground);
+  --ai-borders: var(--border-strong);
 }
 
 /* Apply design tokens via Tailwind variants */

@@ -216,14 +216,14 @@ textarea:disabled,
 }
 
 .glass-card {
-  background: linear-gradient(135deg, rgba(25, 25, 39, 0.9) 0%, rgba(16, 16, 27, 0.9) 100%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--elevated) 90%, transparent) 0%, color-mix(in srgb, var(--card) 90%, transparent) 100%);
   border: 1px solid var(--border);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
 
 .glass-card-strong {
-  background: linear-gradient(135deg, rgba(25, 25, 39, 0.95) 0%, rgba(16, 16, 27, 0.95) 100%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--elevated) 95%, transparent) 0%, color-mix(in srgb, var(--card) 95%, transparent) 100%);
   border: 1px solid var(--border-strong);
   backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(30px);

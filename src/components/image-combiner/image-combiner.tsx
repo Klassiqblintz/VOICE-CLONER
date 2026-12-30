@@ -110,7 +110,7 @@ function Thumb({
       data-thumb-index={index}
       className={cn(
         "group relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border transition-all",
-        "bg-[#191927] border-[#303044]",
+        "bg-muted border-border",
         selected
           ? "border-[#7C3AED] ring-2 ring-[#7C3AED]/50"
           : "hover:border-[#A78BFA]",
@@ -127,7 +127,7 @@ function Thumb({
 function ControlRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <span className="block text-xs font-medium text-[#A1A1B5]">{label}</span>
+      <span className="block text-xs font-medium text-muted-foreground">{label}</span>
       {children}
     </div>
   );
@@ -276,7 +276,7 @@ export function ImageCombiner() {
   }
 
   return (
-    <div className="min-h-screen bg-[#090912] text-[#F4F2FF] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background text-foreground px-4 py-8 sm:px-6 lg:px-8">
       <input
         ref={fileInputRef}
         type="file"
@@ -292,23 +292,23 @@ export function ImageCombiner() {
 
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="text-center space-y-2">
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#F4F2FF]">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
             Image Combiner
           </h1>
-          <p className="mx-auto max-w-2xl text-sm text-[#A1A1B5] sm:text-base">
+          <p className="mx-auto max-w-2xl text-sm text-muted-foreground sm:text-base">
             Merge photos, screenshots and pictures into one image — side by side, stacked, or in a
             grid. Everything stays in your browser; nothing is uploaded.
           </p>
         </div>
 
-        <div className="bg-[#10101B] border border-[#303044] rounded-xl p-4 sm:p-6">
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6">
           <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="default"
                   size="sm"
-                  className="bg-[#7C3AED] text-[#F4F2FF] hover:bg-[#6D28D9]"
+                  className="bg-[#7C3AED] text-white hover:bg-[#6D28D9]"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Upload className="h-4 w-4" /> Add images
@@ -317,7 +317,7 @@ export function ImageCombiner() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-[#A1A1B5] hover:text-[#F4F2FF] hover:bg-[#191927]"
+                    className="text-muted-foreground hover:text-foreground hover:bg-muted"
                     onClick={clearAll}
                   >
                     <Trash2 className="h-4 w-4" /> Clear
@@ -327,7 +327,7 @@ export function ImageCombiner() {
 
               <div className="space-y-4">
                 <ControlRow label="Layout">
-                  <div className="flex gap-1 rounded-lg bg-[#191927] p-1 border border-[#303044]">
+                  <div className="flex gap-1 rounded-lg bg-muted p-1 border border-border">
                     {LAYOUTS.map(({ value, label, icon: Icon }) => (
                       <button
                         key={value}
@@ -336,8 +336,8 @@ export function ImageCombiner() {
                         className={cn(
                           "flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
                           opts.layout === value
-                            ? "bg-[#7C3AED] text-[#F4F2FF] shadow-sm"
-                            : "text-[#A1A1B5] hover:text-[#F4F2FF] hover:bg-[#303044]"
+                            ? "bg-[#7C3AED] text-white shadow-sm"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted"
                         )}
                       >
                         <Icon className="h-3.5 w-3.5" /> {label}
@@ -353,7 +353,7 @@ export function ImageCombiner() {
                       max={Math.max(1, Math.min(8, images.length || 1))}
                       value={Math.min(opts.columns, Math.max(1, images.length || 1))}
                       onValueChange={(v) => setOpt({ columns: v })}
-                      className="bg-[#191927] border-[#303044]"
+                      className="bg-muted border-border"
                     />
                   </ControlRow>
                 )}
@@ -362,7 +362,7 @@ export function ImageCombiner() {
                   <Select
                     value={opts.sizing}
                     onChange={(e) => setOpt({ sizing: e.target.value as CombinerOptions["sizing"] })}
-                    className="bg-[#191927] border-[#303044] text-[#F4F2FF] focus:border-[#7C3AED] focus:ring-[#7C3AED]"
+                    className="bg-muted border-border text-foreground focus:border-[#7C3AED] focus:ring-[#7C3AED]"
                   >
                     {SIZING_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -378,7 +378,7 @@ export function ImageCombiner() {
                     max={100}
                     value={opts.spacing}
                     onValueChange={(v) => setOpt({ spacing: v })}
-                    className="bg-[#191927] border-[#303044]"
+                    className="bg-muted border-border"
                   />
                 </ControlRow>
 
@@ -388,7 +388,7 @@ export function ImageCombiner() {
                     max={30}
                     value={opts.borderWidth}
                     onValueChange={(v) => setOpt({ borderWidth: v })}
-                    className="bg-[#191927] border-[#303044]"
+                    className="bg-muted border-border"
                   />
                 </ControlRow>
 
@@ -398,28 +398,28 @@ export function ImageCombiner() {
                       type="color"
                       value={opts.borderColor}
                       onChange={(e) => setOpt({ borderColor: e.target.value })}
-                      className="h-9 w-full cursor-pointer rounded-lg border border-[#303044] bg-[#191927]"
+                      className="h-9 w-full cursor-pointer rounded-lg border border-border bg-muted"
                     />
                   </ControlRow>
                 )}
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#A1A1B5]">Background</span>
+                  <span className="text-xs font-medium text-muted-foreground">Background</span>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
                       value={opts.backgroundColor}
                       onChange={(e) => setOpt({ backgroundColor: e.target.value })}
                       disabled={opts.transparent}
-                      className="h-9 w-12 cursor-pointer rounded-lg border border-[#303044] bg-[#191927] disabled:opacity-40"
+                      className="h-9 w-12 cursor-pointer rounded-lg border border-border bg-muted disabled:opacity-40"
                     />
                     <Switch
                       checked={opts.transparent}
                       onCheckedChange={(c) => setOpt({ transparent: c })}
                       aria-label="Transparent background"
-                      className="data-[state=checked]:bg-[#7C3AED] data-[state=unchecked]:bg-[#303044]"
+                      className="data-[state=checked]:bg-[#7C3AED] data-[state=unchecked]:bg-muted"
                     />
-                    <span className="text-xs text-[#A1A1B5]">Transparent</span>
+                    <span className="text-xs text-muted-foreground">Transparent</span>
                   </div>
                 </div>
 
@@ -429,7 +429,7 @@ export function ImageCombiner() {
                     max={100}
                     value={opts.radius}
                     onValueChange={(v) => setOpt({ radius: v })}
-                    className="bg-[#191927] border-[#303044]"
+                    className="bg-muted border-border"
                   />
                 </ControlRow>
 
@@ -437,7 +437,7 @@ export function ImageCombiner() {
                   <Select
                     value={opts.aspect}
                     onChange={(e) => setOpt({ aspect: e.target.value as CombinerOptions["aspect"] })}
-                    className="bg-[#191927] border-[#303044] text-[#F4F2FF] focus:border-[#7C3AED] focus:ring-[#7C3AED]"
+                    className="bg-muted border-border text-foreground focus:border-[#7C3AED] focus:ring-[#7C3AED]"
                   >
                     {ASPECT_RATIOS.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -451,7 +451,7 @@ export function ImageCombiner() {
                   <Select
                     value={format}
                     onChange={(e) => setFormat(e.target.value as ExportFormat)}
-                    className="bg-[#191927] border-[#303044] text-[#F4F2FF] focus:border-[#7C3AED] focus:ring-[#7C3AED]"
+                    className="bg-muted border-border text-foreground focus:border-[#7C3AED] focus:ring-[#7C3AED]"
                   >
                     {FORMAT_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -468,7 +468,7 @@ export function ImageCombiner() {
                       max={100}
                       value={quality}
                       onValueChange={setQuality}
-                      className="bg-[#191927] border-[#303044]"
+                      className="bg-muted border-border"
                     />
                   </ControlRow>
                 )}
@@ -477,7 +477,7 @@ export function ImageCombiner() {
                   <Select
                     value={String(opts.maxPx)}
                     onChange={(e) => setOpt({ maxPx: Number(e.target.value) })}
-                    className="bg-[#191927] border-[#303044] text-[#F4F2FF] focus:border-[#7C3AED] focus:ring-[#7C3AED]"
+                    className="bg-muted border-border text-foreground focus:border-[#7C3AED] focus:ring-[#7C3AED]"
                   >
                     {MAX_PX_OPTIONS.map((v) => (
                       <option key={v} value={v}>
@@ -488,9 +488,9 @@ export function ImageCombiner() {
                 </ControlRow>
               </div>
 
-              <div className="rounded-lg border border-[#303044] bg-[#191927]/50 p-3 text-xs leading-relaxed text-[#A1A1B5]">
+              <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
                 <p className="flex items-start gap-2">
-                  <ClipboardPaste className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#22D3EE]" />
+                  <ClipboardPaste className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
                   <span>
                     Paste an image with Ctrl+V, or drag &amp; drop files anywhere in this card.
                     Everything stays in your browser — nothing is uploaded.
@@ -516,8 +516,8 @@ export function ImageCombiner() {
                 className={cn(
                   "relative flex min-h-[320px] flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition-all",
                   dragOver
-                    ? "border-[#7C3AED] bg-[#191927]"
-                    : "border-[#303044] bg-[#10101B]",
+                    ? "border-[#7C3AED] bg-muted"
+                    : "border-border bg-card",
                 )}
               >
                 {images.length === 0 ? (
@@ -526,21 +526,21 @@ export function ImageCombiner() {
                     onClick={() => fileInputRef.current?.click()}
                     className="flex flex-col items-center gap-3 px-6 py-10 text-center"
                   >
-                    <Images className="h-12 w-12 text-[#A1A1B5]" />
+                    <Images className="h-12 w-12 text-muted-foreground" />
                     <div>
-                      <p className="text-sm font-medium text-[#F4F2FF]">Add images to combine</p>
-                      <p className="mt-1 text-xs text-[#A1A1B5]">
+                      <p className="text-sm font-medium text-foreground">Add images to combine</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
                         Drop files here, click to browse, or paste with Ctrl+V
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#303044] bg-[#191927] px-3 py-1 text-xs text-[#A1A1B5]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs text-muted-foreground">
                       <Upload className="h-3.5 w-3.5" /> JPG · PNG · WebP · GIF
                     </span>
                   </button>
                 ) : (
                   <canvas
                     ref={canvasRef}
-                    className="max-h-[70vh] border border-[#303044] rounded-lg"
+                    className="max-h-[70vh] border border-border rounded-lg"
                     style={{ maxWidth: "100%", width: "auto", height: "auto" }}
                   />
                 )}
@@ -552,7 +552,7 @@ export function ImageCombiner() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="border-[#303044] text-[#F4F2FF] hover:bg-[#191927] hover:border-[#A78BFA]"
+                      className="border-border text-foreground hover:bg-muted hover:border-[#A78BFA]"
                       onClick={() => void copy()}
                     >
                       <Copy className="h-4 w-4" /> Copy
@@ -560,13 +560,13 @@ export function ImageCombiner() {
                     <Button
                       variant="default"
                       size="sm"
-                      className="bg-[#7C3AED] text-[#F4F2FF] hover:bg-[#6D28D9]"
+                      className="bg-[#7C3AED] text-white hover:bg-[#6D28D9]"
                       loading={exporting}
                       onClick={() => void download()}
                     >
                       <Download className="h-4 w-4" /> Download {format.toUpperCase()}
                     </Button>
-                    <span className="ml-auto text-xs text-[#A1A1B5]">
+                    <span className="ml-auto text-xs text-muted-foreground">
                       {images.length} image{images.length > 1 ? "s" : ""}
                     </span>
                   </div>
@@ -575,7 +575,7 @@ export function ImageCombiner() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-[#A1A1B5] hover:text-[#F4F2FF] hover:bg-[#191927]"
+                      className="text-muted-foreground hover:text-foreground hover:bg-muted"
                       disabled={selectedIndex < 0 || selectedIndex === 0}
                       onClick={() => moveSelected(-1)}
                     >
@@ -584,22 +584,22 @@ export function ImageCombiner() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-[#A1A1B5] hover:text-[#F4F2FF] hover:bg-[#191927]"
+                      className="text-muted-foreground hover:text-foreground hover:bg-muted"
                       disabled={selectedIndex < 0 || selectedIndex === images.length - 1}
                       onClick={() => moveSelected(1)}
                     >
                       <ArrowDown className="h-4 w-4" />
                     </Button>
-                    <span className="text-xs text-[#A1A1B5]">
+                    <span className="text-xs text-muted-foreground">
                       {selected ? "Drag or use arrows to reorder" : "Click an image to select it"}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#303044] bg-[#191927]/50 p-2">
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/50 p-2">
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-[#A1A1B5] hover:text-[#F4F2FF] hover:bg-[#303044]"
+                      className="text-muted-foreground hover:text-foreground hover:bg-muted"
                       disabled={!selected}
                       onClick={() => updateSelected((img) => ({ ...img, rotate: img.rotate + 90 }))}
                     >
@@ -608,7 +608,7 @@ export function ImageCombiner() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-[#A1A1B5] hover:text-[#F4F2FF] hover:bg-[#303044]"
+                      className="text-muted-foreground hover:text-foreground hover:bg-muted"
                       disabled={!selected}
                       onClick={() => updateSelected((img) => ({ ...img, flipH: !img.flipH }))}
                     >
@@ -617,7 +617,7 @@ export function ImageCombiner() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-[#A1A1B5] hover:text-[#F4F2FF] hover:bg-[#303044]"
+                      className="text-muted-foreground hover:text-foreground hover:bg-muted"
                       disabled={!selected}
                       onClick={() => updateSelected((img) => ({ ...img, flipV: !img.flipV }))}
                     >
@@ -626,7 +626,7 @@ export function ImageCombiner() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-[#A1A1B5] hover:text-[#F4F2FF] hover:bg-[#303044]"
+                      className="text-muted-foreground hover:text-foreground hover:bg-muted"
                       disabled={!selected}
                       onClick={() => {
                         if (!selected) return;
@@ -647,7 +647,7 @@ export function ImageCombiner() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-[#A1A1B5] hover:text-[#F4F2FF] hover:bg-[#303044]"
+                      className="text-muted-foreground hover:text-foreground hover:bg-muted"
                       disabled={!selected}
                       onClick={() => {
                         if (selected) remove(selected.id);
@@ -698,8 +698,8 @@ export function ImageCombiner() {
               )}
 
               {exporting && (
-                <div className="flex items-center gap-2 text-xs text-[#A1A1B5]">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#22D3EE]" /> Rendering full-size image…
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin text-accent" /> Rendering full-size image…
                 </div>
               )}
             </div>

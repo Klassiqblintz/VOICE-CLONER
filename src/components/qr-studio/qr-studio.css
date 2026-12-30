@@ -22,8 +22,8 @@
 .qr-studio-panel {
   background: linear-gradient(
     135deg,
-    rgba(25, 25, 39, 0.92) 0%,
-    rgba(16, 16, 27, 0.92) 100%
+    color-mix(in srgb, var(--elevated) 92%, transparent) 0%,
+    color-mix(in srgb, var(--card) 92%, transparent) 100%
   );
   border: 1px solid var(--border);
   border-radius: 1rem;
@@ -34,7 +34,7 @@
 .qr-studio-section {
   border-radius: 0.875rem;
   border: 1px solid var(--border);
-  background: rgba(25, 25, 39, 0.6);
+  background: color-mix(in srgb, var(--elevated) 60%, transparent);
 }
 
 .qr-studio-section-header {
@@ -44,7 +44,7 @@
   font-weight: 600;
   letter-spacing: 0.025em;
   text-transform: uppercase;
-  color: #A78BFA;
+  color: var(--secondary);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -68,19 +68,19 @@
   justify-content: space-between;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #F4F2FF;
+  color: var(--foreground);
   margin-bottom: 0.5rem;
 }
 
 .qr-studio-value-text {
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  color: #A78BFA;
+  color: var(--secondary);
 }
 
 .qr-studio-info-text {
   font-size: 0.75rem;
-  color: #A1A1B5;
+  color: var(--muted-foreground);
 }
 
 .qr-studio-swatch {
@@ -108,14 +108,14 @@
 .qr-studio-hex {
   font-size: 0.75rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: #A1A1B5;
+  color: var(--muted-foreground);
 }
 
 .qr-studio-preview-panel {
   background: linear-gradient(
     135deg,
-    rgba(25, 25, 39, 0.92) 0%,
-    rgba(16, 16, 27, 0.92) 100%
+    color-mix(in srgb, var(--elevated) 92%, transparent) 0%,
+    color-mix(in srgb, var(--card) 92%, transparent) 100%
   );
   border: 1px solid var(--border-strong);
   border-radius: 1.5rem;
@@ -131,7 +131,7 @@
   width: 100%;
   max-width: 420px;
   aspect-ratio: 1 / 1;
-  background: #F4F2FF;
+  background: var(--foreground);
   border-radius: 0.75rem;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05);
   overflow: hidden;
@@ -144,7 +144,7 @@
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  color: #73738A;
+  color: var(--muted-foreground);
 }
 
 .qr-studio-export-row {
@@ -170,7 +170,7 @@
 .qr-studio-disclaimer {
   margin-top: 0.5rem;
   font-size: 0.75rem;
-  color: #A1A1B5;
+  color: var(--muted-foreground);
   text-align: center;
 }
 
@@ -180,7 +180,7 @@
   gap: 0.5rem;
   font-size: 0.75rem;
   font-weight: 500;
-  color: #22D3EE;
+  color: var(--accent);
   padding: 0.25rem 0.625rem;
   border-radius: 9999px;
   border: 1px solid rgba(34, 211, 238, 0.25);

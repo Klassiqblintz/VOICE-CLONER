@@ -129,7 +129,7 @@ function QuickActionCard({ action }: { action: QuickAction }) {
           {action.badge}
         </span>
       )}
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-white">
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
         {action.icon}
       </div>
       <p className="text-[13px] font-semibold leading-snug text-foreground">{action.label}</p>

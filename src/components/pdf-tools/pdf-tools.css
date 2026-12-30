@@ -12,8 +12,8 @@
   border: 1px solid var(--border);
   background: linear-gradient(
     135deg,
-    rgba(25, 25, 39, 0.92) 0%,
-    rgba(16, 16, 27, 0.92) 100%
+    color-mix(in srgb, var(--elevated) 92%, transparent) 0%,
+    color-mix(in srgb, var(--card) 92%, transparent) 100%
   );
   backdrop-filter: blur(20px);
 }
@@ -30,19 +30,19 @@
   border-radius: 0.75rem;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: #A1A1B5;
+  color: var(--muted-foreground);
   transition: all 0.2s ease;
   border: none;
   background: transparent;
 }
 
 .pdf-tools-tab:hover {
-  color: #F4F2FF;
-  background: rgba(25, 25, 39, 0.6);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--elevated) 60%, transparent);
 }
 
 .pdf-tools-tab.active {
-  color: #F4F2FF;
+  color: var(--foreground);
   background: #7C3AED;
   box-shadow: 0 2px 8px rgba(124, 58, 237, 0.25);
 }
@@ -59,8 +59,8 @@
   border: 1px solid var(--border);
   background: linear-gradient(
     135deg,
-    rgba(25, 25, 39, 0.92) 0%,
-    rgba(16, 16, 27, 0.92) 100%
+    color-mix(in srgb, var(--elevated) 92%, transparent) 0%,
+    color-mix(in srgb, var(--card) 92%, transparent) 100%
   );
   padding: 1.25rem;
   backdrop-filter: blur(20px);
@@ -74,21 +74,21 @@
   gap: 0.75rem;
   border-radius: 0.875rem;
   border: 2px dashed var(--border);
-  background: rgba(25, 25, 39, 0.4);
+  background: color-mix(in srgb, var(--elevated) 40%, transparent);
   padding: 2rem 1rem;
   text-align: center;
   transition: all 0.2s ease;
 }
 
 .pdf-tools-dropzone.dragging {
-  border-color: #22D3EE;
+  border-color: var(--accent);
   background: rgba(34, 211, 238, 0.1);
 }
 
 .pdf-tools-dropzone p {
   margin: 0;
   font-size: 0.875rem;
-  color: #A1A1B5;
+  color: var(--muted-foreground);
 }
 
 .pdf-tools-image-grid {
@@ -116,7 +116,7 @@
 .pdf-tools-image-item {
   border-radius: 0.75rem;
   border: 1px solid var(--border);
-  background: rgba(25, 25, 39, 0.6);
+  background: color-mix(in srgb, var(--elevated) 60%, transparent);
   overflow: hidden;
 }
 
@@ -124,7 +124,7 @@
   width: 100%;
   aspect-ratio: 3 / 4;
   object-fit: contain;
-  background: #F4F2FF;
+  background: var(--foreground);
 }
 
 .pdf-tools-image-overlay {
@@ -156,7 +156,7 @@
   gap: 0.75rem;
   border-radius: 1rem;
   border: 1px solid var(--border);
-  background: rgba(25, 25, 39, 0.6);
+  background: color-mix(in srgb, var(--elevated) 60%, transparent);
   padding: 2rem 1rem;
   min-height: 280px;
   text-align: center;

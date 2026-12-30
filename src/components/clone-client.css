@@ -1,14 +1,14 @@
 /* Voice Clone page — Klassiq-Klones design tokens */
 :root {
-  --clone-background: #090912;
-  --clone-surface: #10101B;
-  --clone-elevated: #191927;
+  --clone-background: var(--background);
+  --clone-surface: var(--card);
+  --clone-elevated: var(--muted);
   --clone-primary: #7C3AED;
-  --clone-secondary: #A78BFA;
-  --clone-accent: #22D3EE;
-  --clone-main-text: #F4F2FF;
-  --clone-muted-text: #A1A1B5;
-  --clone-borders: #303044;
+  --clone-secondary: var(--secondary);
+  --clone-accent: var(--accent);
+  --clone-main-text: var(--foreground);
+  --clone-muted-text: var(--muted-foreground);
+  --clone-borders: var(--border-strong);
 }
 
 .clone-root {

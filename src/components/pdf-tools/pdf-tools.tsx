@@ -507,7 +507,7 @@ function MergeSplit() {
                 </Button>
               </div>
               {docs.map((doc, idx) => (
-                <div key={doc.id} className="flex items-center gap-3 rounded-xl border border-border bg-[rgba(25,25,39,0.6)] p-3">
+                <div key={doc.id} className="flex items-center gap-3 rounded-xl border border-border bg-muted/60 p-3">
                   {doc.thumbUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img

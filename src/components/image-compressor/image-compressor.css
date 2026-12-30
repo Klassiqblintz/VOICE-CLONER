@@ -22,8 +22,8 @@
 .ic-compressor-panel {
   background: linear-gradient(
     135deg,
-    rgba(25, 25, 39, 0.92) 0%,
-    rgba(16, 16, 27, 0.92) 100%
+    color-mix(in srgb, var(--elevated) 92%, transparent) 0%,
+    color-mix(in srgb, var(--card) 92%, transparent) 100%
   );
   border: 1px solid var(--border);
   border-radius: 1rem;
@@ -34,7 +34,7 @@
 .ic-compressor-section {
   border-radius: 0.875rem;
   border: 1px solid var(--border);
-  background: rgba(25, 25, 39, 0.6);
+  background: color-mix(in srgb, var(--elevated) 60%, transparent);
 }
 
 .ic-compressor-section-header {
@@ -44,7 +44,7 @@
   font-weight: 600;
   letter-spacing: 0.025em;
   text-transform: uppercase;
-  color: #A78BFA;
+  color: var(--secondary);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -68,19 +68,19 @@
   justify-content: space-between;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #F4F2FF;
+  color: var(--foreground);
   margin-bottom: 0.5rem;
 }
 
 .ic-compressor-value-text {
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  color: #A78BFA;
+  color: var(--secondary);
 }
 
 .ic-compressor-info-text {
   font-size: 0.75rem;
-  color: #A1A1B5;
+  color: var(--muted-foreground);
 }
 
 .ic-compressor-dropzone {
@@ -91,21 +91,21 @@
   gap: 0.75rem;
   border-radius: 0.875rem;
   border: 2px dashed var(--border);
-  background: rgba(25, 25, 39, 0.4);
+  background: color-mix(in srgb, var(--elevated) 40%, transparent);
   padding: 2rem 1rem;
   text-align: center;
   transition: all 0.2s ease;
 }
 
 .ic-compressor-dropzone.dragging {
-  border-color: #22D3EE;
+  border-color: var(--accent);
   background: rgba(34, 211, 238, 0.1);
 }
 
 .ic-compressor-dropzone p {
   margin: 0;
   font-size: 0.875rem;
-  color: #A1A1B5;
+  color: var(--muted-foreground);
 }
 
 .ic-compressor-results-list {
@@ -120,7 +120,7 @@
   gap: 1rem;
   border-radius: 0.875rem;
   border: 1px solid var(--border);
-  background: rgba(25, 25, 39, 0.6);
+  background: color-mix(in srgb, var(--elevated) 60%, transparent);
   padding: 0.75rem;
 }
 
@@ -142,7 +142,7 @@
 .ic-compressor-item-name {
   font-size: 0.875rem;
   font-weight: 500;
-  color: #F4F2FF;
+  color: var(--foreground);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -153,18 +153,18 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.75rem;
-  color: #A1A1B5;
+  color: var(--muted-foreground);
   flex-wrap: wrap;
   margin-top: 0.25rem;
 }
 
 .ic-compressor-item-size {
-  color: #A78BFA;
+  color: var(--secondary);
 }
 
 .ic-compressor-item-savings {
   font-weight: 600;
-  color: #22D3EE;
+  color: var(--accent);
 }
 
 .ic-compressor-item-error {
@@ -175,7 +175,7 @@
   width: 100%;
   height: 0.375rem;
   border-radius: 0.1875rem;
-  background: rgba(25, 25, 39, 0.5);
+  background: color-mix(in srgb, var(--elevated) 50%, transparent);
   border: 1px solid var(--border);
   overflow: hidden;
   margin-top: 0.5rem;
@@ -183,7 +183,7 @@
 
 .ic-compressor-item-progress-fill {
   height: 100%;
-  background: #22D3EE;
+  background: var(--accent);
   transition: width 0.2s ease;
 }
 
@@ -201,14 +201,14 @@
   height: 2.25rem;
   border-radius: 0.5rem;
   border: 1px solid var(--border);
-  background: rgba(16, 16, 27, 0.8);
-  color: #A1A1B5;
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+  color: var(--muted-foreground);
   transition: all 0.2s ease;
 }
 
 .ic-compressor-item-action:hover {
-  background: rgba(16, 16, 27, 1);
-  color: #F4F2FF;
+  background: color-mix(in srgb, var(--card) 100%, transparent);
+  color: var(--foreground);
 }
 
 .ic-compressor-item-action.destructive:hover {
@@ -223,7 +223,7 @@
   gap: 0.75rem;
   border-radius: 1rem;
   border: 1px solid var(--border);
-  background: rgba(25, 25, 39, 0.6);
+  background: color-mix(in srgb, var(--elevated) 60%, transparent);
   padding: 2rem 1rem;
   min-height: 300px;
   text-align: center;
@@ -232,7 +232,7 @@
 .ic-compressor-empty-icon {
   width: 2.5rem;
   height: 2.5rem;
-  color: #A1A1B5;
+  color: var(--muted-foreground);
 }
 
 .ic-compressor-file-legend {
@@ -243,14 +243,14 @@
   background: rgba(34, 211, 238, 0.08);
   padding: 0.75rem 1rem;
   font-size: 0.75rem;
-  color: #22D3EE;
+  color: var(--accent);
   text-align: center;
 }
 
 .ic-compressor-disclaimer {
   margin-top: 0.5rem;
   font-size: 0.75rem;
-  color: #A1A1B5;
+  color: var(--muted-foreground);
   text-align: center;
 }
 
@@ -260,7 +260,7 @@
   gap: 0.5rem;
   font-size: 0.75rem;
   font-weight: 500;
-  color: #22D3EE;
+  color: var(--accent);
   padding: 0.25rem 0.625rem;
   border-radius: 9999px;
   border: 1px solid rgba(34, 211, 238, 0.25);
