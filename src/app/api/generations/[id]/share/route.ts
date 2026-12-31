@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 type Params = Promise<{ id: string }>;
 
-export async function POST(_req: Request, { params }: { params: Params }) {
+export async function POST(req: Request, { params }: { params: Params }) {
   let user;
   try {
     user = await auth();
@@ -19,6 +19,15 @@ export async function POST(_req: Request, { params }: { params: Params }) {
   }
 
   const { id } = await params;
+  const body = (await req.json().catch(() => ({}))) as { expiresInDays?: number | null };
+  const expiresInDays =
+    typeof body.expiresInDays === "number" && body.expiresInDays > 0
+      ? Math.min(body.expiresInDays, 365)
+      : null;
+  const shareExpiresAt = expiresInDays
+    ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000)
+    : null;
+
   const generation = await prisma.generation.findFirst({
     where: { id, userId: user.id },
     select: { id: true, shareToken: true },
@@ -28,13 +37,22 @@ export async function POST(_req: Request, { params }: { params: Params }) {
   }
 
   let shareToken = generation.shareToken;
-  if (!shareToken) {
+  if (shareToken) {
+    await prisma.generation.update({
+      where: { id: generation.id },
+      data: { shareExpiresAt },
+    });
+  } else {
     shareToken = randomUUID().replace(/-/g, "");
     await prisma.generation.update({
       where: { id: generation.id },
-      data: { shareToken, sharedAt: new Date() },
+      data: { shareToken, sharedAt: new Date(), shareExpiresAt },
     });
   }
 
-  return NextResponse.json({ shareToken, url: `/s/${shareToken}` });
+  return NextResponse.json({
+    shareToken,
+    url: `/s/${shareToken}`,
+    expiresAt: shareExpiresAt?.toISOString() ?? null,
+  });
 }

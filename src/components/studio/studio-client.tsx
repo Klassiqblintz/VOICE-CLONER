@@ -970,7 +970,20 @@ export function StudioClient() {
                   }
                   className="min-h-[220px] text-base leading-relaxed"
                   maxLength={5000}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                      e.preventDefault();
+                      if (!generating) void generate();
+                    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+                      e.preventDefault();
+                      saveScript();
+                    }
+                  }}
                 />
+                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                  Shortcuts: <kbd className="rounded bg-muted px-1">Ctrl/⌘ + Enter</kbd> generate ·{" "}
+                  <kbd className="rounded bg-muted px-1">Ctrl/⌘ + S</kbd> save script
+                </p>
                 {batchMode && (
                   <div className="mt-2 flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                     <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -1295,12 +1308,24 @@ function HistoryItem({ generation: g }: { generation: Generation }) {
           <button
             onClick={async () => {
               try {
-                const res = await fetch(`/api/generations/${g.id}/share`, { method: "POST" });
+                const daysRaw = window.prompt("Link expires in how many days? (leave blank to never expire)", "7");
+                if (daysRaw === null) return;
+                const days = daysRaw.trim() === "" ? null : Number(daysRaw);
+                const res = await fetch(`/api/generations/${g.id}/share`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ expiresInDays: days }),
+                });
                 const json = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(json.error ?? "Could not create share link");
                 const link = `${window.location.origin}${json.url}`;
                 await navigator.clipboard.writeText(link);
-                toast("Share link copied to clipboard", "success");
+                toast(
+                  json.expiresAt
+                    ? `Share link copied — expires ${formatDateTime(json.expiresAt)}`
+                    : "Share link copied to clipboard",
+                  "success"
+                );
               } catch {
                 toast("Could not create share link", "error");
               }

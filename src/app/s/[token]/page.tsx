@@ -39,6 +39,22 @@ export default async function SharePage({
 
   if (!generation) notFound();
 
+  if (generation.shareExpiresAt && generation.shareExpiresAt < new Date()) {
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col items-center justify-center px-4 py-10 text-center sm:px-6">
+        <h1 className="text-2xl font-bold">This share link has expired</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          The owner can create a new link from their studio history.
+        </p>
+      </main>
+    );
+  }
+
+  await prisma.generation.update({
+    where: { id: generation.id },
+    data: { shareViews: { increment: 1 } },
+  });
+
   const variant = generation.selectedVariant ?? 0;
   const audioUrl = `/api/generations/${generation.id}/audio?variant=${variant}&share=${token}`;
   const downloadUrl = `${audioUrl}&download=1`;

@@ -11,6 +11,7 @@ import { SettingsDialog } from "@/components/settings-dialog";
 import {
   AudioWaveform,
   ArrowLeftRight,
+  BarChart3,
   Bot,
   ChevronLeft,
   ChevronRight,
@@ -70,7 +71,10 @@ const navGroups = [
   },
   {
     label: "ACCOUNT",
-    items: [{ href: "/billing", label: "Billing & Wallet", icon: Wallet }],
+    items: [
+      { href: "/usage", label: "Usage", icon: BarChart3 },
+      { href: "/billing", label: "Billing & Wallet", icon: Wallet },
+    ],
   },
 ];
 

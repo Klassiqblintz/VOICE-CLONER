@@ -23,6 +23,9 @@ export async function GET(req: Request, { params }: { params: Params }) {
     if (!generation) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
+    if (generation.shareExpiresAt && generation.shareExpiresAt < new Date()) {
+      return NextResponse.json({ error: "This share link has expired" }, { status: 410 });
+    }
   } else {
     let user;
     try {
