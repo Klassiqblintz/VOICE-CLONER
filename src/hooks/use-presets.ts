@@ -14,12 +14,13 @@ export interface Preset {
   tagMode: boolean;
   strongEmotions: boolean;
   expressiveness: number;
+  tags?: string[];
   createdAt: string;
 }
 
 async function fetchPresets(): Promise<Preset[]> {
   const res = await fetch("/api/presets");
-  if (!res.ok) throw new Error("Failed to load presets");
+  if (!res.ok) throw new Error("Failed to load voices");
   const json = await res.json();
   return json.presets ?? [];
 }
@@ -44,6 +45,7 @@ export function usePresets() {
       tagMode: boolean;
       strongEmotions: boolean;
       expressiveness: number;
+      tags?: string[];
     }) => {
       const res = await fetch("/api/presets", {
         method: "POST",

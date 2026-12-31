@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useMemo, useEffect } from "react";
+import { useRef, useState, useMemo } from "react";
 import { Loader2, AlertTriangle, Wand2, Radio, Check, History, FileText, Download, Trash2, Play, Pause, SlidersHorizontal, Link2, Save, RefreshCw, ChevronDown, Mic, Sparkles, X, Search, Layers } from "lucide-react";
 import { useStudio } from "@/store/studio";
 import { useVoices } from "@/hooks/use-voices";
@@ -129,12 +129,12 @@ export function StudioClient() {
   const generations = useGenerations();
   const presets = usePresets();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [tab, setTab] = useState<Tab>("canvas");
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("tab") === "history") setTab("history");
-  }, []);
+  const [tab, setTab] = useState<Tab>(() => {
+    if (typeof window === "undefined") return "canvas";
+    return new URLSearchParams(window.location.search).get("tab") === "history"
+      ? "history"
+      : "canvas";
+  });
   const [text, setText] = useState("Hello world! [excited] Welcome to Klassiq-Klones.");
   const [batchMode, setBatchMode] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
@@ -447,6 +447,13 @@ export function StudioClient() {
       strongEmotions: p.strongEmotions,
       expressiveness: p.expressiveness,
     });
+    if (p.tags && p.tags.length > 0) {
+      setText((t) => {
+        const existing = new Set(t.match(/\[[^\]]+\]/g) ?? []);
+        const missing = p.tags!.filter((tag) => !existing.has(tag));
+        return missing.length > 0 ? `${t} ${missing.join(" ")}` : t;
+      });
+    }
     setSelectedPresetId(p.id);
     toast(`Preset "${p.name}" applied`, "success");
   }
@@ -472,6 +479,7 @@ export function StudioClient() {
       toast("Select a voice before saving a preset", "error");
       return;
     }
+    const usedTags = Array.from(new Set(text.match(/\[[^\]]+\]/g) ?? []));
     presets.savePreset.mutate(
       {
         name: presetName.trim(),
@@ -484,6 +492,7 @@ export function StudioClient() {
         tagMode: studio.tagMode,
         strongEmotions: studio.strongEmotions,
         expressiveness: studio.expressiveness,
+        tags: usedTags,
       },
       {
         onSuccess: (p) => {
@@ -532,7 +541,7 @@ export function StudioClient() {
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-600/30 bg-amber-500/10 p-4">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
           <p className="text-sm text-amber-700">
-            You don't have any cloned voices yet.{" "}
+            You don&apos;t have any cloned voices yet.{" "}
             <a href="/clone" className="font-medium text-amber-800 underline">
               Clone your first voice
             </a>{" "}
@@ -1111,12 +1120,12 @@ function HistoryItem({ generation: g }: { generation: Generation }) {
     stopPlayback();
     const audio = new Audio(`/api/generations/${g.id}/audio?variant=${index}`);
     setAudioEl(audio);
-    audio.onended = () => setPlayingVariant(null);
-    audio.onplay = () => setPlayingVariant(index);
-    audio.onerror = () => {
+    audio.addEventListener("ended", () => setPlayingVariant(null));
+    audio.addEventListener("play", () => setPlayingVariant(index));
+    audio.addEventListener("error", () => {
       setPlayingVariant(null);
       toast("Could not play this generation", "error");
-    };
+    });
     void audio.play();
   }
 

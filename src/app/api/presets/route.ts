@@ -16,6 +16,7 @@ const presetSchema = z.object({
   tagMode: z.boolean().default(true),
   strongEmotions: z.boolean().default(false),
   expressiveness: z.number().min(0.5).max(1).default(0.7),
+  tags: z.array(z.string()).optional(),
 });
 
 export async function GET() {
@@ -34,7 +35,18 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
   });
 
-  return NextResponse.json({ presets });
+  const parsedPresets = presets.map((p) => {
+    let tags: string[] = [];
+    try {
+      const parsed = JSON.parse(p.tags || "[]");
+      tags = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      tags = [];
+    }
+    return { ...p, tags };
+  });
+
+  return NextResponse.json({ presets: parsedPresets });
 }
 
 export async function POST(req: Request) {
@@ -48,9 +60,9 @@ export async function POST(req: Request) {
     throw e;
   }
 
-  let body: unknown;
+  let body: Record<string, unknown> | undefined;
   try {
-    body = await req.json();
+    body = await req.json() as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
@@ -62,6 +74,7 @@ export async function POST(req: Request) {
     );
   }
 
+  const tagsField = parsed.data.tags?.length ? JSON.stringify(parsed.data.tags) : "";
   const count = await prisma.preset.count({ where: { userId: user.id } });
   if (count >= 20) {
     return NextResponse.json({ error: "Preset limit reached (20) — delete one first" }, { status: 400 });
@@ -74,9 +87,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Voice not found" }, { status: 400 });
   }
 
-  const preset = await prisma.preset.create({
-    data: { userId: user.id, ...parsed.data },
-  });
+  const { tags: _tags, ...rest } = parsed.data;
+  void _tags;
+  const createData = { userId: user.id, ...rest, tags: tagsField };
+  const preset = await prisma.preset.create({ data: createData });
 
   return NextResponse.json({ preset }, { status: 201 });
 }

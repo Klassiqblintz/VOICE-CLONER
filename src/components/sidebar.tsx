@@ -10,6 +10,7 @@ import { toast } from "@/store/toast";
 import { SettingsDialog } from "@/components/settings-dialog";
 import {
   AudioWaveform,
+  ArrowLeftRight,
   Bot,
   ChevronLeft,
   ChevronRight,
@@ -46,6 +47,7 @@ const navGroups = [
       { href: "/klassiq-voice", label: "Klassiq Voice", icon: Sparkles },
       { href: "/clone", label: "Voice Cloning", icon: Mic },
       { href: "/library", label: "Voice Library", icon: Library },
+      { href: "/compare", label: "A/B Compare", icon: ArrowLeftRight },
       { href: "/studio", label: "Voice Studio", icon: SlidersHorizontal },
       { href: "/visualizer", label: "Audio Visualizer", icon: AudioLines },
     ],
