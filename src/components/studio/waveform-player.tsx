@@ -3,6 +3,7 @@
 import { useRef, useEffect, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
 import { Pause, Play, Download, Loader2 } from "lucide-react";
+import { downloadAsWav } from "@/lib/wav-export";
 
 export function WaveformPlayer({
   audioUrl,
@@ -22,6 +23,7 @@ export function WaveformPlayer({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState(false);
+  const [wavBusy, setWavBusy] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -94,18 +96,40 @@ export function WaveformPlayer({
             </p>
           </div>
         </div>
-        <button
-          onClick={() => {
-            const a = document.createElement("a");
-            a.href = audioUrl;
-            a.download = fileName;
-            a.click();
-          }}
-          disabled={!ready}
-          className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
-        >
-          <Download className="h-4 w-4" /> {downloadLabel}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={async () => {
+              setWavBusy(true);
+              try {
+                await downloadAsWav(audioUrl, fileName);
+              } catch {
+                const a = document.createElement("a");
+                a.href = audioUrl;
+                a.download = fileName;
+                a.click();
+              } finally {
+                setWavBusy(false);
+              }
+            }}
+            disabled={!ready || wavBusy}
+            className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            title="Download as WAV"
+          >
+            {wavBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} WAV
+          </button>
+          <button
+            onClick={() => {
+              const a = document.createElement("a");
+              a.href = audioUrl;
+              a.download = fileName;
+              a.click();
+            }}
+            disabled={!ready}
+            className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" /> {downloadLabel}
+          </button>
+        </div>
       </div>
 
       <div className="waveform-shell">

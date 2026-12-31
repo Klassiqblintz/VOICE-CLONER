@@ -6,6 +6,7 @@ import { useStudio } from "@/store/studio";
 import { useVoices } from "@/hooks/use-voices";
 import { useGenerations, type Generation } from "@/hooks/use-generations";
 import { usePresets, type Preset } from "@/hooks/use-presets";
+import { useScripts, type Script } from "@/hooks/use-scripts";
 import { stripTags } from "@/lib/tags";
 import { intensifyTags } from "@/lib/tags";
 import { autoTag } from "@/lib/auto-tag";
@@ -128,6 +129,7 @@ export function StudioClient() {
   const { data: voices, isLoading: voicesLoading } = useVoices();
   const generations = useGenerations();
   const presets = usePresets();
+  const scripts = useScripts();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [tab, setTab] = useState<Tab>(() => {
     if (typeof window === "undefined") return "canvas";
@@ -141,6 +143,8 @@ export function StudioClient() {
   const [keepSeparate, setKeepSeparate] = useState(false);
   const [merging, setMerging] = useState(false);
   const [presetName, setPresetName] = useState("");
+  const [scriptName, setScriptName] = useState("");
+  const [selectedScriptId, setSelectedScriptId] = useState("");
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [historyQuery, setHistoryQuery] = useState("");
 
@@ -505,6 +509,47 @@ export function StudioClient() {
     );
   }
 
+  function applyScript(sc: Script) {
+    setText(sc.text);
+    if (sc.voiceId) studio.set("voiceId", sc.voiceId);
+    setSelectedScriptId(sc.id);
+    toast(`Script "${sc.name}" loaded`, "success");
+  }
+
+  function saveScript() {
+    if (!scriptName.trim()) {
+      toast("Name your script first", "error");
+      return;
+    }
+    if (!text.trim()) {
+      toast("Add some text before saving a script", "error");
+      return;
+    }
+    scripts.saveScript.mutate(
+      { name: scriptName.trim(), text, voiceId: studio.voiceId || null },
+      {
+        onSuccess: (sc) => {
+          setScriptName("");
+          setSelectedScriptId(sc.id);
+          toast(`Script "${sc.name}" saved`, "success");
+        },
+        onError: (e) => toast(e instanceof Error ? e.message : "Failed to save script", "error"),
+      }
+    );
+  }
+
+  function handleDeleteScript(id: string, name: string) {
+    if (confirm(`Delete script "${name}"?`)) {
+      scripts.deleteScript.mutate(id, {
+        onSuccess: () => {
+          toast(`Script "${name}" deleted`, "success");
+          setSelectedScriptId((cur) => (cur === id ? "" : cur));
+        },
+        onError: () => toast("Could not delete script", "error"),
+      });
+    }
+  }
+
   const canGenerate =
     text.trim().length > 0 && Boolean(studio.voiceId) && studio.status !== "generating";
 
@@ -810,6 +855,77 @@ export function StudioClient() {
                       onClick={savePreset}
                       loading={presets.savePreset.isPending}
                       disabled={presets.savePreset.isPending}
+                    >
+                      <Save className="h-4 w-4" /> Save
+                    </Button>
+                  </div>
+                </div>
+              </section>
+
+              {/* Scripts */}
+              <section className="glass-card rounded-2xl p-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 className="flex items-center gap-2 text-sm font-semibold">
+                    <FileText className="h-4 w-4 text-muted-foreground" /> Scripts
+                  </h2>
+                  <span className="text-xs text-muted-foreground">{scripts.data?.length ?? 0}/100</span>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <div className="flex gap-2">
+                    <Select
+                      value={selectedScriptId}
+                      onChange={(e) => {
+                        const id = e.target.value;
+                        setSelectedScriptId(id);
+                        const sc = scripts.data?.find((x) => x.id === id);
+                        if (sc) applyScript(sc);
+                      }}
+                      disabled={scripts.isLoading || scripts.data?.length === 0}
+                      className="flex-1"
+                    >
+                      <option value="">
+                        {scripts.isLoading
+                          ? "Loading scripts…"
+                          : scripts.data?.length === 0
+                            ? "No saved scripts yet"
+                            : "Load a script…"}
+                      </option>
+                      {scripts.data?.map((sc) => (
+                        <option key={sc.id} value={sc.id}>
+                          {sc.name}
+                        </option>
+                      ))}
+                    </Select>
+                    {selectedScriptId && (
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => {
+                          const sc = scripts.data?.find((x) => x.id === selectedScriptId);
+                          if (sc) handleDeleteScript(sc.id, sc.name);
+                        }}
+                        loading={scripts.deleteScript.isPending}
+                        disabled={scripts.deleteScript.isPending}
+                        title="Delete the selected script"
+                        aria-label="Delete the selected script"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      value={scriptName}
+                      onChange={(e) => setScriptName(e.target.value)}
+                      placeholder="Script name…"
+                      maxLength={80}
+                      className="flex-1"
+                    />
+                    <Button
+                      variant="outline"
+                      onClick={saveScript}
+                      loading={scripts.saveScript.isPending}
+                      disabled={scripts.saveScript.isPending}
                     >
                       <Save className="h-4 w-4" /> Save
                     </Button>

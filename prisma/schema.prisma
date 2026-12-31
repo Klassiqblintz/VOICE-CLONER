@@ -21,6 +21,7 @@ model User {
   voices          Voice[]
   generations     Generation[]
   presets         Preset[]
+  scripts         Script[]
   wallet          Wallet?
   transactions    Transaction[]
   paymentMethods  PaymentMethod[]
@@ -184,6 +185,21 @@ model Preset {
   expressiveness   Float    @default(0.7)
   tags             String  @default("")
   createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Script {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  text      String
+  voiceId   String?
+  settings  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
